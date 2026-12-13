@@ -205,6 +205,30 @@ ctx.drawImage(img,
   img.width * s, img.height * s);
 ```
 
+### 7-1. 축척·앵커 실측 검증 (8차 배치 · `tools/verify_integration.py`)
+
+23종을 **1타일 = 2.0 m** 등각 격자에 실제로 얹어 확인한 값입니다(`tools/integration_report.json`).
+
+| 항목 | 실측 |
+|---|---|
+| `ground_anchor_px` ↔ 피벗(0,0,0) 재투영 | 최대 0.05 px |
+| `px_per_m` ↔ `(size/2)/tan(fov/2) ÷ camera_dist_m` | 최대 0.009 % |
+| `bbox_m` X/Z ↔ `game_data` `footprint_tiles` × 2.0 m | 9/9 일치 |
+| 겹침 정렬(앵커 y 오름차순 = 먼 것부터) | 겹치는 79쌍 전부 정확 |
+| 2D 합성 ↔ 3D .glb 정투영 재렌더 | bbox Δ ≤ 14 px, 무게중심 Δ ≤ 7.2 px |
+
+- **지면 원근 잔차**: 스프라이트는 모델별 원근 카메라(거리 4.0~23.7 m)로 구워져,
+  지면 발자국 모서리가 정투영 격자와 최대 **28.6 cm**(본관) 벗어납니다(손님 1.2~1.6 cm).
+  피벗·앵커는 정확하므로 단일 배치는 무해하지만, **같은 스프라이트를 반복 타일링하면 이음매가 보입니다**
+  → 바닥은 `*_seamless.png`(512 px 정투영)를 `repeat` 하세요.
+- **밤 합성(웹)**: `multiply #5c94f5`(채널 곱 0.36/0.58/0.96, alpha 1.0) → 같은 스프라이트
+  `overlay` α 0.20 → 가로등 `#ffb26b` alpha 0.22 / R 3.2 m · 처마 `#ffb98a` alpha 0.20 / R 3.0 m
+  `lighter` 가산(지면 등각이라 세로 0.62 압축, falloff `(1−(r/R)²)²`).
+  3D 밤 렌더 대비 평균 오차: 노을 원본 52.5 → 틴트만 12.2 → +overlay 10.9 → +발광마스크 9.5 (/255).
+- Godot(3D)은 위 2D 파라미터와 무관하게 `omni_light_budget = 6` 안에서 7차 배치의 옴니 2개
+  (가로등 1.00/3.2 m, 처마 0.65/3.0 m)를 그대로 쓰면 됩니다.
+
+
 ---
 
 ## 8. 게임 수치 — `assets/data/game_data.json`

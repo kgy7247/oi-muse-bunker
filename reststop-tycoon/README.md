@@ -46,6 +46,9 @@
 낮·노을·밤 3단 비교(표지판 배치 장면, 같은 카메라): `previews/scene_day_sunset_night.png`
 밤 전체 장면 / 밤 표지판 3종 클로즈업 / 노을→밤 전환 5단: `previews/scene_night.png` · `previews/scene_night_signs.png` · `previews/scene_dusk_transition.png`
 밤 옴니 후보안 비교(발광만 ↔ 웜 포인트 2개): `previews/scene_night_omniproposal_compare.png`
+웹 통합 검증(23종 축척·앵커 정렬 디버그 시트): `previews/integration_anchor_grid.png`
+밤 스프라이트 톤 검증(노을→틴트→overlay→가로등 풀 / 개체별 정답 대조): `previews/integration_night_sprites.png`
+밤 표지판 3종 확대(육안 가독 검수): `previews/integration_night_signs.png`
 
 ## 규격 요약
 
@@ -72,6 +75,7 @@ tools/                glb_builder.py · build_models.py · validate_models.py
                       render_preview.py · render_sprites.py
                       build_backgrounds.py · render_scene_bg.py · patch_bg_data.py
                       render_times.py (낮·노을·밤 검증 렌더 · tools/night_report.json)
+                      verify_integration.py (23종 축척·앵커 + 밤 톤 통합 검증 · tools/integration_report.json)
 ```
 
 ## 웹에서 쓰기 (2D 스프라이트)
@@ -111,6 +115,7 @@ python3 tools/render_sprites.py     # assets/web_sprites/*.png 재렌더 (투명
 python3 tools/build_backgrounds.py  # assets/web_sprites/backgrounds/*.png 재생성 (하늘 4 + 산 + 도로 원경)
 python3 tools/render_scene_bg.py    # previews/scene_bg_sunset.png · previews/scene_bg_4times.png 재합성
 python3 tools/render_times.py       # previews/scene_day_sunset_night.png 등 낮·노을·밤 검증 프리뷰 + tools/night_report.json
+python3 tools/verify_integration.py # previews/integration_anchor_grid.png · integration_night_sprites.png · integration_night_signs.png + tools/integration_report.json
 ```
 
 `validate_models.py`는 **pygltflib / trimesh가 설치되지 않은 환경에서도 exit 0** 입니다.
@@ -284,6 +289,107 @@ python3 tools/render_times.py       # previews/scene_day_sunset_night.png 등 �
 - `M_EmissiveWarm`(3.0)·`M_EmissiveWindow`(1.15) **strength 는 그대로 두는 것을 권장**합니다.
   그래도 전구 코어의 흰 클리핑이 거슬리면 `M_EmissiveWarm` 3.0 → **2.4**(−20%)가 첫 후보값입니다.
 
+
+## 웹·Godot 통합 검증 (8차 배치)
+
+`assets/web_sprites/manifest.json` 만으로 **1타일 = 2.0 m** 등각 격자(카메라 yaw −35 / pitch −40)에
+23종을 실제로 얹어 보고, 축척·앵커와 밤 톤을 수치로 확인했습니다. 모델·스프라이트·매니페스트·
+`game_data.json` 은 **하나도 바꾸지 않았고**(이번 배치는 검증만), 새 검증 도구만 추가했습니다.
+
+```bash
+python3 tools/verify_integration.py     # → previews/integration_anchor_grid.png
+                                        #   previews/integration_night_sprites.png
+                                        #   previews/integration_night_signs.png
+                                        #   tools/integration_report.json  (실패 시 exit 1)
+```
+
+### 1) 축척 · ground_anchor 정렬 — 23/23 PASS
+
+| 검사 | 결과 |
+|---|---|
+| `ground_anchor_px` == 피벗(0,0,0) 재투영 | 최대 **0.05 px** |
+| `px_per_m` == (size/2)/tan(fov/2) ÷ `camera_dist_m` | 최대 **0.009 %** |
+| `bbox_m` X/Z == `game_data` `footprint_tiles` × 2.0 m | **9/9 일치** (본관·가판대·화장실·창고·주차면·정자·표지판 3종) |
+| 타일 정수배 발자국 | 12/23 (나머지는 차량·소품·손님 = m 단위 배치) |
+| 바닥 타일 실루엣 ↔ 투영 발자국 | `road_tile`·`grass_tile` **≤ 1 px**, `parking_tile` 9 px(패드 베벨+원근) |
+| 겹침 정렬(Y-sort) | 겹치는 **79쌍 전부** 앞/뒤 정확, 발자국 타일 충돌 **0건** |
+| 상대 크기 비율 | **10/10** (손님 1.23~1.28 m < 세단 1.40 < SUV 1.55 < 버스 2.30, 손님 대비 본관 2레벨 5.5배·화장실 2.35배) |
+| 2D 합성 ↔ 같은 배치 3D .glb 정투영 재렌더 | 실루엣 bbox Δ **≤ 14 px(0.54 m)**, 무게중심 Δ **≤ 7.2 px(0.28 m)** |
+
+- **깊이 정렬 = 앵커 y 정렬**: 이 카메라에서 `depth ∝ −screen_y` 라서, 앵커 y 오름차순(= 먼 것부터)으로
+  그리면 79쌍 모두 앞 개체가 나중에 그려집니다. 별도 depth 버퍼 없이 `y` 정렬만으로 정확합니다.
+- **원근 구이 잔차(중요)**: 스프라이트는 모델마다 `camera_dist_m`(4.0~23.7 m)에서 원근 렌더되어 있어,
+  지면이 정투영 등각 격자와 발자국 모서리에서 최대 **28.6 cm**(본관 1레벨, 캔버스 15.4 px @54 px/m)
+  어긋납니다. 앵커(피벗) 자체는 0.05 px 로 정확하므로 **단일 배치 건물·차량·손님은 문제 없고**,
+  같은 스프라이트를 바둑판처럼 반복하면 이음매가 보입니다 →
+  **바닥은 `road_tile_seamless.png`·`grass_tile_seamless.png`(512 px 정투영)를 `repeat`** 하십시오.
+- 잔차 크기 순: 본관 28.6 / 본관 lv2 25.1 / 가판대 16.4 / 정자 13.8 cm … 손님 1.2~1.6 cm.
+- 배치 시트에는 **2 m 격자선 · 발자국 외곽(청록) · 앵커 십자(빨강) · 발자국 타일수 라벨**이 찍혀 있어
+  접지점을 눈으로 바로 대조할 수 있습니다(`previews/integration_anchor_grid.png` ①②③).
+
+### 2) 밤 스프라이트 톤 — 정답(3D 밤 렌더) 대비 실측
+
+정답은 **같은 모델을 `game_data.json > time_of_day` 의 밤 조명으로 다시 구운 스프라이트**입니다
+(지오메트리·카메라 동일, 조명만 밤). 여기에 웹 캔버스에서 쓸 수 있는 조합을 맞춰 봤습니다.
+
+| 합성 | 정답 대비 평균 오차(MAE/255) |
+|---|---|
+| 노을 원본 그대로 (틴트 없음) | 52.5 |
+| A. multiply 틴트만 | 12.2 |
+| B. multiply + 같은 스프라이트 `overlay` | **10.9** |
+| D. multiply + `overlay` + 발광 마스크 복원 | **9.5** |
+
+- **틴트 색은 역산값**: 3D 밤/노을 픽셀비를 10종에서 뽑아 격자 탐색 →
+  `night_tint_rgb = #5c94f5` (채널 곱 **0.36 / 0.58 / 0.96**, `multiply`, alpha 1.0).
+  같은 방식의 단순 평균값은 `#4e79e6`(0.31/0.47/0.90)였는데, 격자 탐색이 MAE 1.3 더 낮았습니다.
+- **overlay 한 번이 핵심**: multiply 만 하면 창문·전구까지 같이 어두워져 밤의 매력이 죽습니다.
+  같은 스프라이트를 `overlay` α 0.20 으로 한 번 더 그리면 **밝은 픽셀만 비선형으로 되살아납니다**
+  (어두운 면은 그대로, 밝은 면은 ~2배). 추가 애셋 없이 캔버스 2패스로 끝납니다.
+- **발광 마스크(선택)**: 가로등·전조등처럼 발광이 강한 스프라이트는 마스크가 확실히 낫습니다
+  (streetlamp MAE 18.3 → **11.0**, car_bus 16.0 → **11.8**). 로드 시 1회
+  `getImageData` 로 휘도 0.78 이상 픽셀 마스크를 만들면 새 PNG 없이 D 품질이 나옵니다.
+- **표지판 3종은 밤 틴트를 약하게 줄 필요 없음** — 마스크(D)로 충분합니다.
+  대비비(밝은 면/어두운 면): 주차 P **4.14**(정답 4.17) · 노을 안내판 2.77(정답 3.32) ·
+  이정표 1.82(정답 2.55). 확대 시트 `previews/integration_night_signs.png` 에서 픽토그램·`노을전망` 명판이
+  모두 읽힙니다(육안 PASS).
+
+```js
+// 웹 캔버스 권장 순서 — 플레이필드(지면+스프라이트)를 오프스크린 p 에 그린 뒤
+ctx.drawImage(p, 0, 0);                          // 1) 노을 스프라이트 그대로
+ctx.globalCompositeOperation = "multiply";
+ctx.fillStyle = "#5c94f5";                       // 2) 밤 틴트 (alpha 1.0)
+ctx.fillRect(px, py, pw, ph);                    //    플레이필드 영역에만
+ctx.globalCompositeOperation = "overlay";
+ctx.globalAlpha = 0.20;                          // 3) 창문·전구 되살리기
+ctx.drawImage(p, px, py, pw, ph, px, py, pw, ph);
+ctx.globalAlpha = 1;
+ctx.globalCompositeOperation = "lighter";        // 4) 가로등 가산 풀 (아래 값)
+```
+
+### 3) 가로등 가산 풀 (#ffb26b · alpha 0.20~0.25 · R 3.0~3.5 m)
+
+| alpha · R | 지면 평균 휘도 | 포화 픽셀 | 풀 중심 상승 | 이정표 / 등산객 |
+|---|---|---|---|---|
+| 기준(풀 없음) | 0.219 | 0.00 % | – | 0.314 / 0.363 |
+| 0.20 · 3.0 m | 0.225 | 0.00 % | +0.149 | 0.314 / 0.363 |
+| 0.25 · 3.0 m | 0.226 | 0.00 % | +0.185 | 0.331 / 0.391 |
+| 0.20 · 3.5 m | 0.227 | 0.00 % | +0.150 | 0.332 / 0.372 |
+| 0.25 · 3.5 m | 0.229 | 0.00 % | +0.185 | 0.353 / 0.402 |
+
+- 네 조합 모두 **포화 0.00 %** — 가로등이 표지판·손님을 태우거나 묻지 않습니다.
+  가장 센 조합에서도 이정표 +11 %, 등산객 +11 % 로 형체·색이 그대로 읽힙니다.
+- 권장: **가로등 `#ffb26b` alpha 0.22 / R 3.2 m · 본관 처마 `#ffb98a` alpha 0.20 / R 3.0 m**,
+  `lighter` 가산, 지면이 등각이라 세로 **0.62 압축**, falloff `(1−(r/R)²)²`.
+  이 값이면 지면 평균 +3~4 %, 풀 중심 +0.15~0.19 로 "가로등 아래 웅덩이"가 보이면서 밤이 옅어지지 않습니다.
+- 앵커 위치(월드 m): 가로등 `(2.9, 2.3)` · 본관 처마 `(0.0, 0.6)` — 6차 표지판 씬 기준 오프셋.
+
+### 4) Godot(3D) 쪽 대응
+
+- 위 틴트·풀은 **2D 스프라이트 전용**입니다. 3D 씬은 이미 `render_times.py` 로 검증한
+  `time_of_day` 조명(7차 배치)을 그대로 쓰면 되고, 옴니 2개(가로등 1.00/3.2 m, 처마 0.65/3.0 m)를
+  같은 자리에 두면 2D 풀과 같은 분포가 됩니다.
+- 3D 쪽 축척·앵커는 `(2.0 × (i + Nx/2), 0, 2.0 × (j + Nz/2))` 배치 규칙 그대로 검증됐습니다
+  (23종 모두 `bbox_min.y = 0`, X/Z 중심 0 → 1 m 오차 없음).
 
 ## 성능
 
