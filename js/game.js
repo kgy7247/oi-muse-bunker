@@ -242,8 +242,8 @@
 
     /* floor */
     var fl = c.createLinearGradient(0, groundY, 0, artH);
-    fl.addColorStop(0, '#221a48');
-    fl.addColorStop(0.28, '#120d2c');
+    fl.addColorStop(0, '#1a1438');
+    fl.addColorStop(0.28, '#0e0a24');
     fl.addColorStop(1, '#050410');
     c.fillStyle = fl;
     c.fillRect(0, groundY, ART_W, artH - groundY);
@@ -264,7 +264,7 @@
     var fy = groundY + 14;
     var vpx = ART_W / 2;
     for (var gx = -ART_W * 2; gx <= ART_W * 3; gx += 34) {
-      c.strokeStyle = 'rgba(143,99,255,.26)';
+      c.strokeStyle = 'rgba(143,99,255,.20)';
       c.beginPath();
       c.moveTo(gx, artH);
       c.lineTo(vpx + (gx - vpx) * 0.07, fy);
@@ -273,7 +273,7 @@
     var yy = fy, gstep = 3.2;
     while (yy < artH) {
       var t2 = (yy - fy) / Math.max(1, artH - fy);
-      c.strokeStyle = 'rgba(53,240,224,' + (0.03 + 0.22 * t2) + ')';
+      c.strokeStyle = 'rgba(53,240,224,' + (0.02 + 0.15 * t2) + ')';
       c.beginPath(); c.moveTo(0, yy); c.lineTo(ART_W, yy); c.stroke();
       gstep *= 1.3; yy += gstep;
     }
@@ -471,6 +471,7 @@
     if (e.dead) return;
     e.hp -= dmg;
     e.flash = 0.12;
+    if (Math.random() < 0.7) burst(e.x + 4, groundY - e.def.h * 0.55 + e.yOff, 2, '#ffd9f4', 26, 2);
     floatText(e.x + rnd(-4, 4), groundY - e.def.h - 4 + e.yOff, Math.round(dmg), color || '#eafcff', crit ? 8 : 6);
     if (e.hp <= 0) killEnemy(e);
   }
@@ -999,6 +1000,17 @@
     ctx.globalAlpha = 1;
   }
 
+  function reflection(spr, cx, bottom, alpha) {
+    var s = SPR[spr];
+    if (!s) return;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(Math.round(cx - s.w / 2), bottom);
+    ctx.scale(1, -1);
+    ctx.drawImage(s.img, 0, -s.h);
+    ctx.restore();
+  }
+
   function shadow(cx, bottom, w) {
     ctx.globalAlpha = 0.34;
     px(cx - w * 0.5, bottom - 1, w, 2, '#02010a');
@@ -1066,6 +1078,7 @@
     /* ---- bunker */
     var bhp = G.bunker.hp / bunkerMax();
     shadow(BUNKER_X + 32, groundY + 4, 62);
+    reflection('bunker', BUNKER_X + 32, groundY + 2, 0.10);
     drawSpr('bunker', BUNKER_X + 32, groundY + 2);
     /* door glow pulse */
     ctx.globalAlpha = 0.10 + 0.08 * (0.5 + 0.5 * Math.sin(G.t * 3));
@@ -1175,7 +1188,8 @@
       drawTextArt(Math.ceil(oi.down) + '초', cx, groundY - 46, 7, '#ff9aa8', 900, true);
       return;
     }
-    drawSpr('oi', cx, groundY + bob, { flash: oi.hurtT > 2.9 ? 0.8 : 0 });
+    reflection('oi', cx, groundY + bob, 0.12);
+    drawSpr('oi', cx, groundY + bob, { flash: oi.hurtT > 2.9 ? 0.55 : 0 });
 
     /* blade at the fist */
     var ang = oi.atkAnim > 0 ? (-0.9 + (1 - oi.atkAnim / 0.22) * 1.5) : -0.55;
@@ -1201,7 +1215,7 @@
     var bob = Math.round(Math.sin(G.t * (e.type === 'spam' ? 12 : 5) + e.bob) * (e.type === 'spam' ? 1.5 : 0.8));
     shadow(e.x, groundY + e.yOff + 1, e.def.w * 0.8);
 
-    var flash = e.flash > 0 ? 0.9 : 0;
+    var flash = e.flash > 0 ? 0.65 : 0;
     drawSpr(e.type, e.x, bottom + bob, { flash: flash, alpha: 1 });
 
     /* slow frost */
