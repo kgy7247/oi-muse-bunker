@@ -528,7 +528,7 @@
     if (oi.hp <= 0) {
       oi.down -= dt;
       if (oi.down <= 0) {
-        oi.hp = Math.ceil(oiMaxHp() * 0.5);
+        oi.hp = Math.ceil(oiMaxHp() * 0.6);
         oi.max = oiMaxHp();
         toast('오이 복귀!', false);
         burst(OI_X, groundY - 18, 12, '#8ce85a', 40, 2);
@@ -537,7 +537,7 @@
     }
     oi.max = oiMaxHp();
     oi.hurtT = Math.max(0, oi.hurtT - dt);
-    if (oi.hurtT <= 0 && oi.hp < oi.max) oi.hp = Math.min(oi.max, oi.hp + 2 * dt);
+    if (oi.hurtT <= 0 && oi.hp < oi.max) oi.hp = Math.min(oi.max, oi.hp + 2.5 * dt);
 
     oi.t -= dt;
     if (oi.t <= 0) {
@@ -591,12 +591,13 @@
   function hitOi(dmg) {
     var oi = G.oi;
     if (oi.hp <= 0) return;
-    oi.hp -= dmg;
+    /* the shield eats most of it: Oi is the tank, not a speed bump */
+    oi.hp -= dmg * 0.5;
     oi.hurtT = 3.2;
     burst(OI_X + 8, groundY - 18, 4, '#ff3b5c', 22, 2);
     if (oi.hp <= 0) {
       oi.hp = 0;
-      oi.down = 8;
+      oi.down = 6;
       say('oi', '으윽… 잠깐만!', 1500);
       G.shake = Math.max(G.shake, 5);
       AudioKit.sfx('fail');
