@@ -628,7 +628,9 @@
       e.lunge = Math.max(0, e.lunge - dt * 4);
       if (e.slowT > 0) e.slowT -= dt;
 
-      var stopFront = oiUp ? HIT_FRONT : BUNKER_FRONT;
+      /* an enemy that already slipped past the front line keeps going for the bunker */
+      var passed = e.x < HIT_FRONT - 2;
+      var stopFront = (passed || !oiUp) ? BUNKER_FRONT : HIT_FRONT;
       var stopX = stopFront + e.def.w / 2;
       var spd = e.speed * (e.slowT > 0 ? 0.45 : 1);
 
