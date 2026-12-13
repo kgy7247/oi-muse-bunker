@@ -203,7 +203,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
 }
 .skill{
   position:relative;overflow:hidden;
-  height:74px;
+  height:80px;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
   border:1px solid #2b2559;
   background:linear-gradient(180deg,#1a1540,#0f0c26);
@@ -253,7 +253,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
 .up-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
 .up{
   position:relative;
-  height:72px;
+  height:78px;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
   border:1px solid #241f4a;
   background:linear-gradient(180deg,#141130,#0c0a1e);

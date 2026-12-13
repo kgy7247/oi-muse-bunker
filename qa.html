@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>QA — 오이·뮤즈 네온 벙커</title>
+<style>
+  body{margin:0;background:#0b0a16;color:#cfd6ff;font-family:ui-monospace,monospace;display:flex;gap:16px;padding:12px;align-items:flex-start}
+  .phone{width:390px;height:844px;flex:0 0 auto;border:1px solid #2a2456;box-shadow:0 0 30px rgba(53,240,224,.15);background:#000}
+  iframe{width:390px;height:844px;border:0;display:block}
+  #diag{flex:1 1 auto;white-space:pre-wrap;font-size:12px;line-height:1.5;color:#9ffcf2;max-width:640px}
+  h1{font-size:13px;color:#ff9ee6;margin:0 0 8px}
+</style>
+</head>
+<body>
+<div class="phone"><iframe id="fr" src="./index.html" width="390" height="844"></iframe></div>
+<div style="flex:1 1 auto">
+  <h1>390 × 844 검증 하네스</h1>
+  <div id="diag">waiting…</div>
+</div>
+<script>
+  var out = document.getElementById('diag');
+  var fr = document.getElementById('fr');
+  var log = [];
+  function poll(){
+    try{
+      var w = fr.contentWindow;
+      var d = w.document.documentElement;
+      var s = (w.__GAME && w.__GAME.state) ? w.__GAME.state() : {noGame:true};
+      s.scrollW = d.scrollWidth; s.clientW = d.clientWidth; s.clientH = d.clientHeight;
+      s.overflowX = d.scrollWidth > d.clientWidth;
+      s.errs = (w.__errs||[]);
+      out.textContent = JSON.stringify(s, null, 1);
+    }catch(e){ out.textContent = 'ERR ' + e.message; }
+  }
+  setInterval(poll, 400); poll();
+</script>
+</body>
+</html>

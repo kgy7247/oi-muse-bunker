@@ -142,7 +142,7 @@
     KX = cv.width / ART_W;
     artH = Math.max(120, Math.round(ART_W * cssH / cssW));
     KY = cv.height / artH;
-    groundY = artH - Math.round(artH * 0.11);
+    groundY = Math.round(artH * 0.645);
     ctx.imageSmoothingEnabled = false;
     bakeBackground();
   }
@@ -242,41 +242,59 @@
 
     /* floor */
     var fl = c.createLinearGradient(0, groundY, 0, artH);
-    fl.addColorStop(0, '#161033');
-    fl.addColorStop(0.35, '#0c0920');
+    fl.addColorStop(0, '#221a48');
+    fl.addColorStop(0.28, '#120d2c');
     fl.addColorStop(1, '#050410');
     c.fillStyle = fl;
     c.fillRect(0, groundY, ART_W, artH - groundY);
 
+    /* wet asphalt walkway the fight happens on */
+    c.fillStyle = 'rgba(10,8,26,.72)';
+    c.fillRect(0, groundY, ART_W, 14);
+    c.fillStyle = 'rgba(255,72,200,.10)';
+    c.fillRect(0, groundY + 13, ART_W, 1);
+
     /* neon ground line */
     c.fillStyle = '#35f0e0';
     c.fillRect(0, groundY, ART_W, 1);
-    c.fillStyle = 'rgba(53,240,224,.20)';
-    c.fillRect(0, groundY + 1, ART_W, 2);
+    c.fillStyle = 'rgba(53,240,224,.22)';
+    c.fillRect(0, groundY + 1, ART_W, 1);
 
-    /* perspective grid */
-    c.strokeStyle = 'rgba(143,99,255,.30)';
-    c.lineWidth = 1;
-    var horizon = groundY;
-    for (var gx = -60; gx < ART_W + 60; gx += 18) {
+    /* perspective grid on the floor below the walkway */
+    var fy = groundY + 14;
+    for (var gx = -80; gx < ART_W + 80; gx += 15) {
+      c.strokeStyle = 'rgba(143,99,255,.20)';
       c.beginPath();
       c.moveTo(gx, artH);
-      c.lineTo(gx + (gx - ART_W / 2) * 0.06, horizon);
+      c.lineTo(gx + (gx - ART_W / 2) * 0.10, fy);
       c.stroke();
     }
-    for (var gy = groundY + 6; gy < artH; gy += 7) {
-      c.strokeStyle = 'rgba(53,240,224,' + (0.05 + 0.16 * ((gy - groundY) / (artH - groundY))) + ')';
+    for (var gy = fy + 4; gy < artH; gy += 6) {
+      var t2 = (gy - fy) / Math.max(1, artH - fy);
+      c.strokeStyle = 'rgba(53,240,224,' + (0.03 + 0.20 * t2) + ')';
       c.beginPath(); c.moveTo(0, gy); c.lineTo(ART_W, gy); c.stroke();
     }
 
     /* neon reflections on the wet floor */
-    c.globalAlpha = 0.18;
-    for (var r = 0; r < 9; r++) {
-      var rx = Math.floor(R() * ART_W), rw = 2 + Math.floor(R() * 6);
+    c.globalAlpha = 0.16;
+    for (var r = 0; r < 16; r++) {
+      var rx = Math.floor(R() * ART_W), rw = 2 + Math.floor(R() * 7);
       c.fillStyle = R() > 0.5 ? '#35f0e0' : '#ff48c8';
-      c.fillRect(rx, groundY + 3 + Math.floor(R() * 10), rw, 1);
+      c.fillRect(rx, fy + 2 + Math.floor(R() * 14), rw, 1);
     }
     c.globalAlpha = 1;
+
+    /* near guard rail silhouette along the bottom edge */
+    c.fillStyle = '#06040f';
+    c.fillRect(0, artH - 9, ART_W, 9);
+    for (var px2 = 6; px2 < ART_W; px2 += 26) {
+      c.fillStyle = '#0b0820';
+      c.fillRect(px2, artH - 13, 3, 13);
+      c.fillStyle = 'rgba(53,240,224,.16)';
+      c.fillRect(px2, artH - 13, 1, 1);
+    }
+    c.fillStyle = 'rgba(53,240,224,.22)';
+    c.fillRect(0, artH - 10, ART_W, 1);
   }
 
   /* --------------------------------------------------------------- fx */
@@ -304,7 +322,7 @@
     var ax = who === 'muse' ? MUSE_X : (who === 'center' ? 132 : OI_X);
     var ay;
     if (who === 'muse') ay = groundY - 44;
-    else if (who === 'center') ay = groundY - 96;
+    else if (who === 'center') ay = artH * 0.26;
     else ay = groundY - 40;
 
     var key = who;
@@ -1012,9 +1030,19 @@
 
     /* backdrop */
     ctx.drawImage(bgCanvas, 0, 0);
+    /* drifting airship with a neon sign */
+    var ax2 = ((G.t * 3.2) % (ART_W + 90)) - 45;
+    var ay2 = Math.round(artH * 0.13 + Math.sin(G.t * 0.6) * 2);
+    px(ax2, ay2, 18, 7, '#241a45');
+    px(ax2 + 2, ay2 - 2, 14, 2, '#3a2a63');
+    px(ax2 + 5, ay2 + 7, 8, 2, '#1d1840');
+    px(ax2 + 18, ay2 + 2, 3, 3, '#35f0e0');
+    px(ax2 + 4, ay2 + 2, 2, 2, 'rgba(53,240,224,.55)');
+    if (Math.sin(G.t * 4) > 0) px(ax2 + 20, ay2 + 3, 1, 1, '#ff48c8');
+
     /* slow neon scan across the skyline */
     var scan = (G.t * 9) % (ART_W + 80) - 40;
-    ctx.globalAlpha = 0.12;
+    ctx.globalAlpha = 0.10;
     var g2 = ctx.createLinearGradient(scan, 0, scan + 40, 0);
     g2.addColorStop(0, 'rgba(53,240,224,0)');
     g2.addColorStop(0.5, 'rgba(53,240,224,.5)');
