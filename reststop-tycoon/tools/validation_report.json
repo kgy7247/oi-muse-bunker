@@ -1,0 +1,229 @@
+{
+  "models": {
+    "reststop_main": {
+      "info": {
+        "generator": "reststop-tycoon glb_builder (hand-written glTF 2.0)",
+        "bytes": 591116,
+        "triangles": 4440,
+        "vertices": 13320,
+        "materials": [
+          "M_EmissiveWarm",
+          "M_EmissiveWindow",
+          "M_Surface",
+          "M_Wood"
+        ],
+        "meshes": [
+          "reststop_main_surface",
+          "reststop_main_wood",
+          "reststop_main_emissive_window",
+          "reststop_main_emissive_warm"
+        ],
+        "extensionsUsed": [
+          "KHR_materials_emissive_strength"
+        ],
+        "bbox_min": [
+          -4.0,
+          0.0,
+          -3.0
+        ],
+        "bbox_max": [
+          4.0,
+          4.57,
+          3.0
+        ],
+        "extents": [
+          8.0,
+          4.57,
+          6.0
+        ],
+        "pygltflib": "ok",
+        "trimesh": {
+          "geometries": 4,
+          "faces": 4440,
+          "empty_geometries": 0,
+          "bounds_min": [
+            -4.0,
+            0.0,
+            -3.0
+          ],
+          "bounds_max": [
+            4.0,
+            4.57,
+            3.0
+          ],
+          "has_vertex_colors": false
+        }
+      },
+      "errors": [],
+      "warnings": []
+    },
+    "snack_stall": {
+      "info": {
+        "generator": "reststop-tycoon glb_builder (hand-written glTF 2.0)",
+        "bytes": 245412,
+        "triangles": 1816,
+        "vertices": 5448,
+        "materials": [
+          "M_EmissiveWarm",
+          "M_Glass",
+          "M_Metal",
+          "M_Surface",
+          "M_Wood"
+        ],
+        "meshes": [
+          "snack_stall_surface",
+          "snack_stall_wood",
+          "snack_stall_metal",
+          "snack_stall_glass",
+          "snack_stall_emissive_warm"
+        ],
+        "extensionsUsed": [
+          "KHR_materials_emissive_strength"
+        ],
+        "bbox_min": [
+          -2.0,
+          0.0,
+          -2.0
+        ],
+        "bbox_max": [
+          2.0,
+          2.89,
+          2.0
+        ],
+        "extents": [
+          4.0,
+          2.89,
+          4.0
+        ],
+        "pygltflib": "ok",
+        "trimesh": {
+          "geometries": 5,
+          "faces": 1816,
+          "empty_geometries": 0,
+          "bounds_min": [
+            -2.0,
+            0.0,
+            -2.0
+          ],
+          "bounds_max": [
+            2.0,
+            2.89,
+            2.0
+          ],
+          "has_vertex_colors": false
+        }
+      },
+      "errors": [],
+      "warnings": []
+    },
+    "car_sedan": {
+      "info": {
+        "generator": "reststop-tycoon glb_builder (hand-written glTF 2.0)",
+        "bytes": 121892,
+        "triangles": 880,
+        "vertices": 2640,
+        "materials": [
+          "M_EmissiveHeadlight",
+          "M_EmissiveTaillight",
+          "M_Glass",
+          "M_Metal",
+          "M_Surface"
+        ],
+        "meshes": [
+          "car_sedan_surface",
+          "car_sedan_metal",
+          "car_sedan_glass",
+          "car_sedan_emissive_head",
+          "car_sedan_emissive_tail"
+        ],
+        "extensionsUsed": [
+          "KHR_materials_emissive_strength"
+        ],
+        "bbox_min": [
+          -0.8,
+          0.0,
+          -1.7
+        ],
+        "bbox_max": [
+          0.8,
+          1.4,
+          1.7
+        ],
+        "extents": [
+          1.6,
+          1.4,
+          3.4
+        ],
+        "pygltflib": "ok",
+        "trimesh": {
+          "geometries": 5,
+          "faces": 880,
+          "empty_geometries": 0,
+          "bounds_min": [
+            -0.8,
+            0.0,
+            -1.7
+          ],
+          "bounds_max": [
+            0.8,
+            1.4,
+            1.7
+          ],
+          "has_vertex_colors": false
+        }
+      },
+      "errors": [],
+      "warnings": []
+    },
+    "parking_tile": {
+      "info": {
+        "generator": "reststop-tycoon glb_builder (hand-written glTF 2.0)",
+        "bytes": 84224,
+        "triangles": 624,
+        "vertices": 1872,
+        "materials": [
+          "M_Surface"
+        ],
+        "meshes": [
+          "parking_tile_surface"
+        ],
+        "extensionsUsed": [],
+        "bbox_min": [
+          -1.0,
+          0.0,
+          -2.0
+        ],
+        "bbox_max": [
+          1.0,
+          0.14,
+          2.0
+        ],
+        "extents": [
+          2.0,
+          0.14,
+          4.0
+        ],
+        "pygltflib": "ok",
+        "trimesh": {
+          "geometries": 1,
+          "faces": 624,
+          "empty_geometries": 0,
+          "bounds_min": [
+            -1.0,
+            0.0,
+            -2.0
+          ],
+          "bounds_max": [
+            1.0,
+            0.14,
+            2.0
+          ],
+          "has_vertex_colors": false
+        }
+      },
+      "errors": [],
+      "warnings": []
+    }
+  },
+  "errors": 0
+}
