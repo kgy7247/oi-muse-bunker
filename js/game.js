@@ -307,6 +307,25 @@
     }
     c.fillStyle = 'rgba(53,240,224,.22)';
     c.fillRect(0, artH - 10, ART_W, 1);
+
+    /* foreground props: crate stack and a beacon post, near-black silhouettes */
+    c.fillStyle = '#080516';
+    c.fillRect(12, artH - 26, 24, 17);
+    c.fillRect(10, artH - 20, 3, 11);
+    c.fillStyle = '#100b26';
+    c.fillRect(14, artH - 24, 10, 6);
+    c.fillRect(25, artH - 22, 9, 5);
+    c.fillRect(15, artH - 16, 18, 6);
+    c.fillStyle = 'rgba(53,240,224,.45)';
+    c.fillRect(16, artH - 18, 6, 1);
+    c.fillStyle = 'rgba(255,72,200,.35)';
+    c.fillRect(27, artH - 15, 5, 1);
+    c.fillStyle = '#080516';
+    c.fillRect(230, artH - 38, 4, 29);
+    c.fillStyle = '#ff48c8';
+    c.fillRect(229, artH - 42, 6, 4);
+    c.fillStyle = 'rgba(255,72,200,.18)';
+    c.fillRect(226, artH - 44, 12, 8);
   }
 
   /* --------------------------------------------------------------- fx */
@@ -864,7 +883,7 @@
         continue;
       }
       if (key === 'bunkerFix') {
-        lvEl.textContent = '수리 ' + G.repairs + '회';
+        lvEl.textContent = '30% 회복';
         costEl.textContent = '🪙 ' + fmt(repairCost());
         btn.classList.toggle('can', canBuy('bunkerFix'));
         continue;
