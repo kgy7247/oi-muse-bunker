@@ -1,9 +1,9 @@
 {
   "schema": "reststop-tycoon/game_data",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "updated": "2026-12-14",
   "title": "시골 휴게소 힐링 타이쿤",
-  "note": "차량·시설·손님 수치입니다. 웹 수치 루프에서 그대로 읽어 쓰고, 밸런스는 이 파일만 고쳐서 조정하세요. 모든 시간은 초, 금액은 원(KRW), 거리는 m입니다.",
+  "note": "차량·시설·손님 수치입니다. 웹 수치 루프에서 그대로 읽어 쓰고, 밸런스는 이 파일만 고쳐서 조정하세요. 모든 시간은 초, 금액은 원(KRW), 거리는 m입니다. (10차: 차량 스폰 간격·단체 스프라이트 상한·첫 버스 유예·1인 객단가 키 추가)",
   "units": {
     "time": "sec",
     "money": "KRW",
@@ -11,13 +11,19 @@
   },
   "economy": {
     "day_length_sec": 300,
-    "starting_cash": 150000,
+    "starting_cash": 60000,
     "starting_reputation": 0,
     "reputation_max": 100,
     "tip_rate_base": 0.05,
     "tip_rate_per_reputation": 0.0015,
     "unhappy_walkout_reputation": -2,
-    "happy_review_reputation": 1
+    "happy_review_reputation": 1,
+    "spawn_interval_sec": { "min": 11.0, "max": 17.0 },
+    "spawn_interval_when_quiet_sec": { "min": 6.0, "max": 9.0 },
+    "quiet_bays": 1,
+    "max_vehicles": 7,
+    "max_group_sprites": 4,
+    "first_bus_delay_sec": 75
   },
   "vehicles": {
     "sedan": {
@@ -25,11 +31,11 @@
       "model": "assets/models/car_sedan.glb",
       "sprite": "assets/web_sprites/car_sedan.png",
       "footprint_m": [1.6, 1.4, 3.4],
-      "stop_weight": 0.55,
+      "stop_weight": 0.6,
       "passengers_min": 1,
       "passengers_max": 3,
-      "stay_sec_min": 8,
-      "stay_sec_max": 16,
+      "stay_sec_min": 20,
+      "stay_sec_max": 32,
       "spend_min": 3000,
       "spend_max": 8000,
       "leave_conditions": [
@@ -44,11 +50,11 @@
       "model": "assets/models/car_suv.glb",
       "sprite": "assets/web_sprites/car_suv.png",
       "footprint_m": [1.75, 1.55, 3.7],
-      "stop_weight": 0.30,
+      "stop_weight": 0.32,
       "passengers_min": 2,
       "passengers_max": 4,
-      "stay_sec_min": 12,
-      "stay_sec_max": 22,
+      "stay_sec_min": 26,
+      "stay_sec_max": 38,
       "spend_min": 6000,
       "spend_max": 15000,
       "leave_conditions": [
@@ -63,11 +69,12 @@
       "model": "assets/models/car_bus.glb",
       "sprite": "assets/web_sprites/car_bus.png",
       "footprint_m": [2.0, 2.3, 5.2],
-      "stop_weight": 0.15,
+      "stop_weight": 0.08,
       "passengers_min": 12,
       "passengers_max": 30,
-      "stay_sec_min": 25,
-      "stay_sec_max": 45,
+      "stay_sec_min": 42,
+      "stay_sec_max": 60,
+      "max_group_sprites": 4,
       "spend_min": 25000,
       "spend_max": 60000,
       "leave_conditions": [
@@ -87,9 +94,9 @@
       "level_1": {
         "seats": 12,
         "serve_sec_per_customer": 6,
-        "menu_price_min": 4000,
-        "menu_price_max": 9000,
-        "upkeep_per_day": 20000
+        "menu_price_min": 3000,
+        "menu_price_max": 5000,
+        "upkeep_per_day": 42000
       },
       "level_2": {
         "display_name": "휴게소 본관 2레벨",
@@ -117,9 +124,9 @@
       "level_1": {
         "serve_sec_per_customer": 3,
         "menu_price_min": 1500,
-        "menu_price_max": 4000,
+        "menu_price_max": 2800,
         "stock_per_day": 40,
-        "upkeep_per_day": 8000
+        "upkeep_per_day": 14000
       },
       "upgrades": [
         { "level": 2, "cost": 90000, "effect": "재고 +20, 응대 시간 -0.5초" },
@@ -134,7 +141,7 @@
       "seats": 0,
       "build_cost": 60000,
       "repair_cost": 12000,
-      "maintenance_cost_per_day": 2500,
+      "maintenance_cost_per_day": 3500,
       "unlock_chapter": 1,
       "power_use": 0.6,
       "capacity_users_per_hour": 120,
@@ -152,7 +159,7 @@
       "seats": 0,
       "build_cost": 45000,
       "repair_cost": 9000,
-      "maintenance_cost_per_day": 1200,
+      "maintenance_cost_per_day": 2000,
       "unlock_chapter": 2,
       "power_use": 0.4,
       "storage_capacity": 120,
@@ -182,7 +189,8 @@
         "mood_bonus": 0.12,
         "stay_sec_bonus": 4,
         "tip_bonus": 0.03,
-        "upkeep_per_day": 4000
+        "per_guest_price": 1800,
+        "upkeep_per_day": 6000
       },
       "note": "지으면 손님이 노을을 보러 더 머물고 팁·평판이 오릅니다. 처음엔 선택 사항, 3일차 이후 권장."
     },
@@ -382,6 +390,11 @@
       "냄새가… 좋은데?",
       "여기 뷰 좋네!",
       "주차해도 돼요?"
+    ],
+    "group": [
+      "🚌 단체 {n}명 하차!",
+      "단체 손님 ×{n}명 도착!",
+      "{n}명 단체, 잠깐 쉬어갑니다"
     ],
     "order": [
       "국밥 하나요!",

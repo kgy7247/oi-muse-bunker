@@ -1463,7 +1463,7 @@
       "restroom": {
         "build_cost": 60000,
         "repair_cost": 12000,
-        "maintenance_cost_per_day": 2500,
+        "maintenance_cost_per_day": 3500,
         "unlock_chapter": 1,
         "power_use": 0.6,
         "capacity_users_per_hour": 120,
@@ -1475,7 +1475,7 @@
       "storage": {
         "build_cost": 45000,
         "repair_cost": 9000,
-        "maintenance_cost_per_day": 1200,
+        "maintenance_cost_per_day": 2000,
         "unlock_chapter": 2,
         "power_use": 0.4,
         "storage_capacity": 120,

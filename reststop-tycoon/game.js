@@ -1,5 +1,8 @@
 /* =====================================================================
-   시골 휴게소 힐링 타이쿤 — 9차 배치: 플레이어블 웹 프로토타입
+   시골 휴게소 힐링 타이쿤 — 10차 배치: 플레이어블 웹 프로토타입
+   ─────────────────────────────────────────────────────────────────────
+   · 10차(뮤즈 확정, 작업방 186): 버스 단체 말풍선·인원 배지 / 4시간대 배경
+     지연 로딩(+다음 시간대 프리페치) / 초반 2~3분 밸런스 튜닝
    ─────────────────────────────────────────────────────────────────────
    · 8차 검증 결과를 그대로 씁니다.
      - manifest.json 의 px_per_m + ground_anchor_px 로 1타일 = 2.0 m 등각 캔버스 배치
@@ -61,7 +64,7 @@ const G = {
   ready: false,
   t0: performance.now(),
   loadMs: 0,
-  bytes: 0, bytesDecoded: 0,
+  bytes: 0, bytesDecoded: 0, bytesFirst: 0, prefetched: new Set(), prefetching: null, prefetchMs: {},
   dpr: 1, W: 0, H: 0,
   ppm: 18, cx: 0, cy: 0, horizonY: 380,
   manifest: null, data: null,
@@ -80,10 +83,11 @@ const G = {
   mode: 'play',         // 'play' | 'build'
   buildType: null,
   selected: null,
-  spawnT: 4,
+  spawnT: 4, runT: 0,
   happyCount: 0,
   fps: { last: 0, acc: 0, n: 0, avg: 0, cur: 0 },
   showGrid: false, badge: false,
+  stats: null,          // 계측: 도착 대수·결제·단체 인원 (10차 밸런스 근거)
   introSeen: false, introCut: 0,
   lastTap: 0,
 };
@@ -175,6 +179,47 @@ async function loadJSON(url) {
   const r = await fetch(url, { cache: 'force-cache' });
   if (!r.ok) throw new Error(url + ' ' + r.status);
   return r.json();
+}
+
+// ── 10차: 4시간대 배경 지연 로딩 ────────────────────────────────
+// 시작 시간대 1세트만 첫 로딩에 받고, 끝난 뒤 '다음 시간대' 1세트를 유휴에 프리페치.
+// 전환 때 미리 받아둔 세트로 바꾸므로 로딩 순간이 화면에 드러나지 않습니다.
+const bgJobs = (p) => {
+  const t = G.data && G.data.time_of_day && G.data.time_of_day[p];
+  return t ? [['__bg_sky_' + p, t.sky], ['__bg_mountains_' + p, t.mountains], ['__bg_road_' + p, t.road]] : [];
+};
+const phaseLoaded = (p) => { const j = bgJobs(p); return j.length > 0 && j.every(([k]) => !!G.bg[k]); };
+const nextPhaseOf = (p) => PHASES[(PHASES.indexOf(p) + 1) % PHASES.length];
+const phaseLoads = {};
+function ensurePhase(p) {
+  if (!bgJobs(p).length) return Promise.resolve(false);
+  if (phaseLoaded(p)) return Promise.resolve(true);
+  if (phaseLoads[p]) return phaseLoads[p];
+  phaseLoads[p] = (async () => {
+    for (const [key, src] of bgJobs(p)) {
+      if (G.bg[key]) continue;
+      try { G.bg[key] = await loadImage(src); }
+      catch (e) { console.warn('bg skip', src); }
+    }
+    return phaseLoaded(p);
+  })();
+  return phaseLoads[p];
+}
+function prefetchNext(p) {
+  const n = nextPhaseOf(p || G.to);
+  if (phaseLoaded(n)) { G.prefetched.add(n); return; }
+  if (G.prefetching) return;
+  G.prefetching = new Promise((resolve) => setTimeout(async () => {
+    const t0 = performance.now();
+    const ok = await ensurePhase(n);
+    if (ok) {
+      G.prefetched.add(n);
+      G.prefetchMs[n] = Math.round(performance.now() - t0);
+      if (G.ready && G.W > 0) G.skyCanvas[n] = composeSky(n);
+    }
+    G.prefetching = null;
+    resolve();
+  }, 600));
 }
 
 // ──────────────────────────────────────────────────────────── 밤 톤 (8차 레시피 런타임 베이크)
@@ -304,7 +349,7 @@ function buildGround() {
   G.groundNight = tintCanvas(gd, { clipY: Math.round(groundTop * G.dpr) });
   // 페이즈별 하늘 합성 캐시
   G.skyCanvas = {};
-  for (const p of PHASES) G.skyCanvas[p] = composeSky(p);
+  for (const p of PHASES) if (phaseLoaded(p)) G.skyCanvas[p] = composeSky(p);
   // 비네트 캐시
   {
     const vc = document.createElement('canvas');
@@ -419,13 +464,17 @@ function composeSky(p) {
 }
 function drawSky() {
   const base = PHASES.includes(G.to) ? G.to : 'day';
-  if (G.mix >= 0.999 || base === G.from) {
-    if (G.skyCanvas[base]) ctx.drawImage(G.skyCanvas[base], 0, 0, G.W, G.H);
-  } else {
-    const a = G.skyCanvas[G.from], b2 = G.skyCanvas[base];
-    if (a) ctx.drawImage(a, 0, 0, G.W, G.H);
-    if (b2) { ctx.globalAlpha = smooth(clamp(G.mix, 0, 1)); ctx.drawImage(b2, 0, 0, G.W, G.H); ctx.globalAlpha = 1; }
+  const a = G.skyCanvas[G.from] || G.skyCanvas.day || null;
+  const b2 = G.skyCanvas[base] || null;
+  if (!b2 || G.mix >= 0.999 || base === G.from) {
+    const img = b2 || a;
+    if (img) ctx.drawImage(img, 0, 0, G.W, G.H);
+    return;
   }
+  if (a) ctx.drawImage(a, 0, 0, G.W, G.H);
+  ctx.globalAlpha = smooth(clamp(G.mix, 0, 1));
+  ctx.drawImage(b2, 0, 0, G.W, G.H);
+  ctx.globalAlpha = 1;
 }
 
 function drawGround() {
@@ -514,7 +563,7 @@ function drawShadows(ents) {
 
 function drawBubbles() {
   const f = '700 10px -apple-system,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif';
-  ctx.font = f;
+  const fBig = '800 11.5px -apple-system,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const placed = [];
   const sorted = G.bubbles.slice().sort((a, b) => (b.ttl - b.t) - (a.ttl - a.t));
@@ -523,8 +572,9 @@ function drawBubbles() {
     const y = p.y - b.up - (b.t * 6);
     const a = clamp(Math.min(b.t * 5, (b.ttl - b.t) * 4), 0, 1);
     if (a <= 0.01) continue;
+    ctx.font = b.big ? fBig : f;
     const tw = ctx.measureText(b.text).width;
-    const w = tw + 14, h = 20;
+    const w = tw + (b.big ? 18 : 14), h = b.big ? 24 : 20;
     let x = p.x - w / 2, yy = y - h;
     // 겹치면 위로 밀어 올림
     for (let k = 0; k < 4; k++) {
@@ -534,16 +584,37 @@ function drawBubbles() {
     }
     placed.push({ x, y: yy, w });
     ctx.globalAlpha = a;
-    roundRect(ctx, x, yy, w, h, 8);
-    ctx.fillStyle = b.mood === 'bad' ? 'rgba(70,34,40,.92)' : 'rgba(26,20,32,.9)';
+    const grp = b.mood === 'group';
+    roundRect(ctx, x, yy, w, h, grp ? 12 : 8);
+    ctx.fillStyle = grp ? 'rgba(74,47,14,.94)' : b.mood === 'bad' ? 'rgba(70,34,40,.92)' : 'rgba(26,20,32,.9)';
     ctx.fill();
-    ctx.strokeStyle = b.mood === 'bad' ? 'rgba(255,140,140,.5)' : 'rgba(255,214,170,.35)';
-    ctx.lineWidth = 1; ctx.stroke();
+    ctx.strokeStyle = grp ? 'rgba(255,198,94,.92)' : b.mood === 'bad' ? 'rgba(255,140,140,.5)' : 'rgba(255,214,170,.35)';
+    ctx.lineWidth = grp ? 1.6 : 1; ctx.stroke();
     // 꼬리
     ctx.beginPath(); ctx.moveTo(p.x - 4, yy + h - 1); ctx.lineTo(p.x, yy + h + 5); ctx.lineTo(p.x + 4, yy + h - 1); ctx.closePath();
-    ctx.fillStyle = b.mood === 'bad' ? 'rgba(70,34,40,.92)' : 'rgba(26,20,32,.9)'; ctx.fill();
-    ctx.fillStyle = b.mood === 'bad' ? '#ffc7c7' : '#ffeedb';
+    ctx.fillStyle = grp ? 'rgba(74,47,14,.94)' : b.mood === 'bad' ? 'rgba(70,34,40,.92)' : 'rgba(26,20,32,.9)'; ctx.fill();
+    ctx.fillStyle = grp ? '#ffe6b4' : b.mood === 'bad' ? '#ffc7c7' : '#ffeedb';
     ctx.fillText(b.text, p.x, yy + h / 2 + 0.5);
+    ctx.globalAlpha = 1;
+  }
+}
+
+// 10차: 주차한 버스 위 '단체 ×N' 배지 — 스프라이트는 4명이어도 인원은 그대로 보이게
+function drawGroupBadges() {
+  for (const v of G.vehicles) {
+    if (!v.group || v.state !== 'parked') continue;
+    const p = proj(v.x, v.z);
+    const txt = `단체 ×${v.pax}`;
+    ctx.font = '800 10.5px -apple-system,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif';
+    const w = ctx.measureText(txt).width + 16, h = 19;
+    const x = p.x - w / 2, y = p.y - 58;
+    ctx.globalAlpha = 0.94;
+    roundRect(ctx, x, y, w, h, 9.5);
+    ctx.fillStyle = 'rgba(38,27,14,.9)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(255,198,94,.8)'; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.fillStyle = '#ffd88f';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(txt, p.x, y + h / 2 + 0.5);
     ctx.globalAlpha = 1;
   }
 }
@@ -609,7 +680,7 @@ function layoutCamera() {
   const topOff = G.ppm * (C * x1 + D * z0);
   G.cy = groundTop + 6 - topOff;
   // 하늘 레이어: 폭 맞춤, 지평선을 groundTop 에
-  const img = G.bg['__bg_sky_' + G.to] || G.bg['__bg_sky_day'];
+  const img = G.bg['__bg_sky_' + G.to] || PHASES.map((p) => G.bg['__bg_sky_' + p]).find(Boolean);
   if (img) {
     const sc = W / img.width;
     G.skyW = W; G.skyH = img.height * sc;
@@ -643,13 +714,27 @@ function initGame() {
   G.mainLevel = 1;
   G.vehicles = []; G.guests = []; G.coins = []; G.bubbles = [];
   G.day = 1; G.dayT = 0; G.clean = 100; G.cleaning = 0; G.rep = 0;
-  G.spawnT = 3.5; G.happyCount = 0;
+  G.spawnT = 3.5; G.runT = 0; G.happyCount = 0;
+  G.stats = { arrived: 0, byType: {}, served: 0, paid: 0, paidBy: {}, walkout: 0, groupPax: 0, maxParked: 0 };
   setPhase(G.data.time_of_day.default || 'day', true);
 }
 
 // ──────────────────────────────────────────────────────────── 시간대
 function setPhase(p, instant, seek) {
   if (!G.data.time_of_day[p]) p = 'day';
+  if (!phaseLoaded(p) && p !== G.from) {
+    // 아직 안 받은 시간대 배경 — 받아서 준비되면 자동 전환 (끊김 없음)
+    ensurePhase(p).then((ok) => {
+      if (!ok) return;
+      if (G.ready && G.W > 0 && !G.skyCanvas[p]) G.skyCanvas[p] = composeSky(p);
+      applyPhase(p, instant, seek);
+      prefetchNext(p);
+    });
+    return;
+  }
+  applyPhase(p, instant, seek);
+}
+function applyPhase(p, instant, seek) {
   if (seek !== false) {
     // 선택한 시간대의 구간으로 게임 시계를 옮겨 자동 흐름이 곧바로 되돌리지 않게
     const idx = PHASES.indexOf(p);
@@ -699,7 +784,8 @@ function serveSec(facility) {
   if (facility === 'gazebo') return 2.2;
   return 2.0;
 }
-function menuPrice(facility) {
+// 1인 객단가 — 시설 메뉴 단가(본관·가판대), 정자는 per_guest_price
+function perGuestPrice(facility) {
   const f = G.data.facilities;
   if (facility === 'reststop_main') {
     const l = f.main_hall.level_1;
@@ -711,8 +797,9 @@ function menuPrice(facility) {
     const l = f.snack_stall.level_1;
     return rand(l.menu_price_min, l.menu_price_max);
   }
-  return 0;
+  return (f.gazebo.level_1 && f.gazebo.level_1.per_guest_price) || 1800;
 }
+
 function buildCost(type) {
   const f = G.data.facilities, d = G.data.decor.signage;
   if (type === 'bench') return f.bench.level_1.build_cost;
@@ -726,22 +813,40 @@ function buildCost(type) {
 // ──────────────────────────────────────────────────────────── 차량·손님
 function spawnVehicle() {
   const vd = G.data.vehicles;
-  const type = wpick(Object.fromEntries(Object.entries(vd).map(([k, v]) => [k, v.stop_weight])));
+  // 10차: 첫 버스는 조금 뒤에 — 초반 루프가 단체 매출로 건너뛰지 않게
+  const waitBus = G.runT < (G.data.economy.first_bus_delay_sec || 0);
+  const pool = Object.fromEntries(Object.entries(vd).map(([k, v]) => [k, k === 'bus' && waitBus ? 0 : v.stop_weight]));
+  const type = wpick(pool);
   const v = vd[type];
-  const free = L.bay.xs.filter((bx) => !G.vehicles.some((o) => o.state === 'parked' && o.bayX === bx && o.type !== 'pass'));
+  const free = L.bay.xs.filter((bx) => !G.vehicles.some((o) => o.state === 'parked' && o.bayX === bx));
   const bayX = free.length && Math.random() < 0.92 ? pick(free) : null;
   const sprite = type === 'sedan' ? 'car_sedan' : type === 'suv' ? 'car_suv' : 'car_bus';
+  // 10차: 단체 인원은 그대로 두고, 화면에 내리는 스프라이트만 최대 4명으로 압축.
+  //       결제는 스프라이트 몫을 나눠 받아 합계가 단체 인원분 총액이 되게 합니다.
+  const pax = randi(v.passengers_min, v.passengers_max);
+  const cap = v.max_group_sprites || G.data.economy.max_group_sprites || 4;
+  const spriteCount = Math.min(pax, cap);
   const veh = {
     type, sprite, vd: v,
     x: -14, z: L.road.mid,
     bayX, state: 'drive', t: 0,
-    passengers: randi(v.passengers_min, Math.min(v.passengers_max, 4)),
-    guestsLeft: 0, spawned: 0, stay: rand(v.stay_sec_min, v.stay_sec_max),
-    flip: false, spent: false,
+    pax, spriteCount, group: pax > cap, spawned: 0,
+    stay: rand(v.stay_sec_min, v.stay_sec_max),
+    flip: false,
   };
-  veh.guestsLeft = veh.passengers;
   G.vehicles.push(veh);
+  if (G.stats) { G.stats.arrived++; G.stats.byType[type] = (G.stats.byType[type] || 0) + 1; if (veh.group) G.stats.groupPax += pax; }
   return veh;
+}
+
+function spawnInterval() {
+  const e = G.data.economy;
+  const base = e.spawn_interval_sec || { min: 6.5, max: 11.5 };
+  const quiet = e.spawn_interval_when_quiet_sec;
+  const parked = G.vehicles.filter((v) => v.state === 'parked').length;
+  const qBays = e.quiet_bays == null ? 2 : e.quiet_bays;
+  if (quiet && parked < qBays) return rand(quiet.min, quiet.max);
+  return rand(base.min, base.max);
 }
 
 function vehicleExit(v) {
@@ -793,15 +898,28 @@ function spawnGuest(v) {
   v.spawned++;
 }
 
-function pushBubble(g, text, mood, ttl) {
+function groupArrival(v) {
+  const pool = (G.data.bubbles && G.data.bubbles.group) || ['🚌 단체 {n}명 하차!'];
+  const text = pick(pool).replace('{n}', v.pax);
+  pushBubble(v, text, 'group', 3.6, { up: 56, big: true, keep: true });
+}
+function trimBubbles() {
+  while (G.bubbles.length > 4) {
+    const i = G.bubbles.findIndex((b) => !b.keep);
+    if (i < 0) break;
+    G.bubbles.splice(i, 1);
+  }
+}
+function pushBubble(owner, text, mood, ttl, opt = {}) {
   if (!text) return;
-  if (text.length > 12) text = text.slice(0, 11) + '…';
-  // 같은 손님 말풍선이 아직 떠 있으면 새로 띄우지 않음 (화면 정리)
-  const own = G.bubbles.find((b) => b.owner === g);
+  const big = !!opt.big;
+  if (!big && text.length > 12) text = text.slice(0, 11) + '…';
+  // 같은 주인 말풍선이 아직 떠 있으면 새로 띄우지 않음 (화면 정리)
+  const own = G.bubbles.find((b) => b.owner === owner);
   if (own && own.text === text) return;
   if (own) G.bubbles.splice(G.bubbles.indexOf(own), 1);
-  G.bubbles.push({ x: g.x, z: g.z, text, mood, t: 0, ttl: ttl || 1.7, up: 34, owner: g });
-  while (G.bubbles.length > 3) G.bubbles.shift();
+  G.bubbles.push({ x: owner.x, z: owner.z, text, mood, t: 0, ttl: ttl || 1.7, up: opt.up || 34, owner, big, keep: !!opt.keep });
+  trimBubbles();
 }
 
 function moveTo(g, tx, tz, dt) {
@@ -825,18 +943,21 @@ function update(dt, now) {
       G.from = G.to;
       const img = G.bg['__bg_sky_' + G.to];
       if (img) G.skyY = G.horizonY - (1150 / 1920) * G.skyH;
+      prefetchNext(G.to);
     }
   }
   // 하루
   const dayLen = G.data.economy.day_length_sec;
+  G.runT += dt;
   G.dayT += dt;
   if (G.dayT >= dayLen) {
     G.dayT -= dayLen;
     const up = upkeepPerDay();
-    G.cash -= up;
+    const paidUp = Math.min(up, Math.max(0, G.cash));
+    G.cash -= paidUp;
     G.day++;
     G.stallStock = G.data.facilities.snack_stall.level_1.stock_per_day;
-    toast(`${G.day}일차 — 유지비 ${won(up)}원`);
+    toast(paidUp >= up ? `${G.day}일차 — 유지비 ${won(up)}원` : `${G.day}일차 — 현금이 모자라 유지비 ${won(paidUp)}원만 냈어요`);
     G.clean = Math.min(100, G.clean + 6);
   }
   if (G.autoTime && G.mix >= 1) {
@@ -853,12 +974,12 @@ function update(dt, now) {
       if (G.cleaning <= 0) { G.clean = 100; toast('화장실 청소 완료! 🚻'); }
     }
   }
-  // 스폰
+  // 스폰 (10차: 간격·상한을 game_data 에서, 앞쪽이 비면 조금 더 자주)
   G.spawnT -= dt;
   if (G.spawnT <= 0) {
-    const buses = G.vehicles.length;
-    if (buses < 7) spawnVehicle();
-    G.spawnT = rand(6.5, 11.5);
+    const e = G.data.economy;
+    if (G.vehicles.length < (e.max_vehicles || 7)) spawnVehicle();
+    G.spawnT = spawnInterval();
   }
   // 차량
   for (const v of G.vehicles) {
@@ -877,17 +998,20 @@ function update(dt, now) {
           v.z -= 2.2 * dt * 2;
         } else {
           v.z = L.bay.cz; v.state = 'parked'; v.t = 0;
+          if (G.stats) { const pk = G.vehicles.filter((o) => o.state === 'parked').length + 1; G.stats.maxParked = Math.max(G.stats.maxParked || 0, pk); }
           // 주차비
           G.cash += L.bay.fee;
           G.coins.push({ x: v.x, z: v.z, amount: L.bay.fee, t: 0, ttl: 1.4 });
+          // 10차: 버스는 도착할 때만 '단체' 말풍선 (스프라이트는 4명 압축)
+          if (v.group) groupArrival(v);
         }
       }
     } else if (v.state === 'parked') {
       // 손님 내리기
       const st = G.guests.filter((g) => g.vehicle === v).length;
-      if (v.spawned < v.passengers && v.t > 0.7 + v.spawned * 0.75 && st < 3) spawnGuest(v);
+      if (v.spawned < v.spriteCount && v.t > 0.7 + v.spawned * 0.75 && st < 3) spawnGuest(v);
       const left = G.guests.some((g) => g.vehicle === v);
-      if ((v.spawned >= v.passengers && !left && v.t > 3) || v.t > v.stay + 12) {
+      if ((v.spawned >= v.spriteCount && !left && v.t > 3) || v.t > v.stay + 12) {
         v.state = 'pull_out'; v.t = 0;
       }
     } else if (v.state === 'pull_out') {
@@ -917,22 +1041,19 @@ function update(dt, now) {
       }
     } else if (g.state === 'serving') {
       if (g.t > g.wait) {
-        // 결제
-        let total = rand(g.vehicle.vd.spend_min, g.vehicle.vd.spend_max);
-        let pay = total / g.vehicle.passengers * g.npcData.spend_multiplier;
+        // 결제 (10차): 1인 객단가(시설 메뉴 단가) × 손님 배수 × 이 스프라이트가 대표하는 인원(heads).
+        // 버스는 4명만 내려도 heads(인원/4)가 붙어 합계가 '단체 인원분' 그대로가 됩니다.
+        const heads = Math.max(1, g.vehicle.pax) / Math.max(1, g.vehicle.spriteCount);
         if (g.facility === 'snack_stall') {
           if (G.stallStock <= 0) { g.state = 'walk_out'; g.mood = 'bad'; pushBubble(g, '품절이래요…', 'bad', 2.2); continue; }
           G.stallStock = Math.max(0, G.stallStock - 1);
-          pay = menuPrice('snack_stall') * g.npcData.spend_multiplier;
-        } else if (g.facility === 'reststop_main') {
-          pay = menuPrice('reststop_main') * g.npcData.spend_multiplier;
-        } else if (g.facility === 'gazebo') {
-          pay = 2500 * g.npcData.spend_multiplier;
         }
+        let pay = perGuestPrice(g.facility) * g.npcData.spend_multiplier * heads;
         const tip = pay * (G.data.economy.tip_rate_base + G.rep * G.data.economy.tip_rate_per_reputation
           + (g.npcData.tip_bonus || 0) + (hasFacility('gazebo') ? G.data.facilities.gazebo.level_1.tip_bonus : 0));
         pay = Math.round(pay + tip);
         G.cash += pay;
+        if (G.stats) { G.stats.served++; G.stats.paid += pay; G.stats.paidBy[g.vehicle.type] = (G.stats.paidBy[g.vehicle.type] || 0) + pay; }
         G.coins.push({ x: g.x, z: g.z, amount: pay, t: 0, ttl: 1.6, tip: tip > pay * 0.08 });
         pushBubble(g, pick(g.npcData.lines.happy) || pick(G.data.bubbles.happy), 'ok', 2.2);
         // 평판
@@ -963,6 +1084,7 @@ function update(dt, now) {
       if (moveTo(g, g.tx, g.tz, dt) || g.t > 22) { g.dead = true; }
       if (g.mood === 'bad' && !g.penal) {
         g.penal = true;
+        if (G.stats) G.stats.walkout++;
         G.rep = Math.max(0, G.rep + G.data.economy.unhappy_walkout_reputation);
         pushBubble(g, pick(G.data.bubbles.walkout), 'bad', 2.2);
       }
@@ -1021,6 +1143,7 @@ function frame(now) {
       else drawSprite(e.name, e.x, e.z, {});
     }
     if (G.showGrid) drawGrid();
+    drawGroupBadges();
     drawBubbles();
     drawCoins();
     // 비네트 (1회 구운 캔버스)
@@ -1037,7 +1160,7 @@ function updateBadge() {
   if (!G.badge) { el.classList.add('hide'); return; }
   el.classList.remove('hide');
   el.textContent = `${Math.round(G.fps.cur)} fps  ${G.dpr.toFixed(1)}x\n` +
-    `load ${G.loadMs | 0}ms ${(G.bytes / 1024).toFixed(0)}KB\n` +
+    `load ${G.loadMs | 0}ms ${((G.bytesFirst || G.bytes) / 1024).toFixed(0)}KB\n` +
     `ppm ${G.ppm.toFixed(1)}  ${G.W}×${G.H}`;
 }
 
@@ -1285,15 +1408,19 @@ function fillPerf() {
   const res = performance.getEntriesByType('resource');
   let tx = 0, dec = 0, n = 0;
   for (const r of res) { tx += r.transferSize || 0; dec += r.decodedBodySize || 0; n++; }
-  G.bytes = tx + (nav ? nav.transferSize || 0 : 0);
+  const now = tx + (nav ? nav.transferSize || 0 : 0);
+  G.bytes = now;
   G.bytesDecoded = dec;
+  if (!G.bytesFirst) G.bytesFirst = now;
+  const bgN = PHASES.filter(phaseLoaded).length;
+  const pre = [...G.prefetched].map((p) => PHASE_KO[p]).join('·') || '대기';
   const rows = [
-    ['첫 로딩 전송량', `${(G.bytes / 1024).toFixed(1)} KB`],
-    ['디코드 용량', `${(G.bytesDecoded / 1024).toFixed(1)} KB`],
+    ['첫 로딩 전송량', `${(G.bytesFirst / 1024).toFixed(1)} KB`],
+    ['현재 누적', `${(now / 1024).toFixed(1)} KB`],
     ['리소스 요청', `${n}건`],
+    ['배경 시간대', `${bgN}/4 · 프리페치 ${pre}`],
     ['로드 완료', `${Math.round(G.loadMs)} ms`],
-    ['현재 FPS', `${Math.round(G.fps.cur)}`],
-    ['평균 FPS', `${Math.round(G.fps.avg)}`],
+    ['FPS 현재/평균', `${Math.round(G.fps.cur)} / ${Math.round(G.fps.avg)}`],
     ['DPR', `${G.dpr}`],
     ['캔버스', `${cv.width}×${cv.height}`],
     ['스프라이트', `${Object.keys(G.sprites).length}종`],
@@ -1323,12 +1450,9 @@ async function boot() {
   for (const k of ['road_tile', 'grass_tile']) {
     if (man.seamless_tiles[k]) jobs.push(['__tile_' + k, man.seamless_tiles[k].file]);
   }
-  for (const p of PHASES) {
-    const t = G.data.time_of_day[p];
-    jobs.push(['__bg_sky_' + p, t.sky]);
-    jobs.push(['__bg_mountains_' + p, t.mountains]);
-    jobs.push(['__bg_road_' + p, t.road]);
-  }
+  // 10차: 시작 시간대 배경 1세트만 (나머지는 프리페치·요청 시 로드)
+  const startPhase = G.data.time_of_day[G.data.time_of_day.default] ? G.data.time_of_day.default : 'day';
+  for (const [key, src] of bgJobs(startPhase)) jobs.push([key, src]);
   let done = 0;
   const total = jobs.length;
   const queue = jobs.slice();
@@ -1364,8 +1488,11 @@ async function boot() {
   fillPerf();
   G.loadMs = performance.now() - G.t0;
   G.bytes = (performance.getEntriesByType('resource') || []).reduce((a, r) => a + (r.transferSize || 0), 0);
+  G.bytesFirst = G.bytes;      // 첫 로딩 전송량 스냅샷 (프리페치 전)
   $('#load-bar').style.width = '100%'; $('#load-pct').textContent = '100%';
   G.ready = true;
+  // 첫 화면이 뜬 뒤 다음 시간대 1세트만 유휴에 미리 받기
+  setTimeout(() => prefetchNext(G.to), 1400);
 
   // 인트로
   let seen = false;
@@ -1380,11 +1507,22 @@ async function boot() {
   // 실측 API (검증용)
   window.__rst = {
     perf: () => ({
-      loadMs: Math.round(G.loadMs), transferKB: +(G.bytes / 1024).toFixed(1),
+      loadMs: Math.round(G.loadMs), transferKB: +((G.bytesFirst || G.bytes) / 1024).toFixed(1),
+      transferNowKB: +(G.bytes / 1024).toFixed(1),
       fps: +G.fps.cur.toFixed(1), fpsAvg: +G.fps.avg.toFixed(1),
       dpr: G.dpr, canvas: [cv.width, cv.height], css: [G.W, G.H],
       sprites: Object.keys(G.sprites).length, ppm: +G.ppm.toFixed(2),
+      bgPhases: PHASES.filter(phaseLoaded).length,
+      bgLoaded: PHASES.filter(phaseLoaded),
+      prefetched: [...G.prefetched],
+      prefetchMs: { ...G.prefetchMs },
+      stats: G.stats ? { ...G.stats, byType: { ...G.stats.byType } } : null,
     }),
+    phaseReady: (p) => phaseLoaded(p),
+    bubbles: () => G.bubbles.map((b) => ({ text: b.text, mood: b.mood, big: !!b.big, keep: !!b.keep, up: b.up })),
+    vehicles: () => G.vehicles.map((v) => ({ type: v.type, state: v.state, pax: v.pax, sprites: v.spriteCount, group: !!v.group })),
+    loadPhase: (p) => ensurePhase(p).then((ok) => { if (ok && G.ready && !G.skyCanvas[p]) G.skyCanvas[p] = composeSky(p); return ok; }),
+    sim: (sec) => { const n = Math.round(sec * 60); for (let i = 0; i < n; i++) update(1 / 60, performance.now()); return G.stats; },
     state: () => ({
       cash: G.cash, rep: G.rep, day: G.day, phase: G.to, mix: G.mix,
       placed: Object.keys(G.placed), vehicles: G.vehicles.length, guests: G.guests.length, nightAmt: +(G.nightAmt||0).toFixed(3), from: G.from, to: G.to,
@@ -1392,9 +1530,27 @@ async function boot() {
     }),
     setPhase: (p) => setPhase(p, false),
     setInstantPhase: (p) => setPhase(p, true),
-    build: (type) => { const s = G.slots.find((s) => s.type === type && !G.placed[s.id]); if (s) { placeAt(s); return true; } return false; },
-    upgrade: () => { const n = G.data.main_hall ? 0 : 0; if (G.cash >= G.data.facilities.main_hall.upgrades[G.mainLevel - 1].cost) { G.cash -= G.data.facilities.main_hall.upgrades[G.mainLevel - 1].cost; G.mainLevel = G.data.facilities.main_hall.upgrades[G.mainLevel - 1].level; return true; } return false; },
+    build: (type) => {
+      const sl = G.slots.find((s) => s.type === type && !G.placed[s.id]);
+      if (!sl || G.cash < buildCost(type)) return false;
+      const before = Object.keys(G.placed).length;
+      placeAt(sl);
+      return Object.keys(G.placed).length > before;
+    },
+    upgrade: () => {
+      if (G.mainLevel >= 3) return false;
+      const up = G.data.facilities.main_hall.upgrades[G.mainLevel - 1];
+      if (G.cash < up.cost) return false;
+      G.cash -= up.cost; G.mainLevel = up.level; return true;
+    },
     spawn: () => { spawnVehicle(); },
+    spawnType: (t) => {
+      const vd = G.data.vehicles, saved = {};
+      for (const k in vd) { saved[k] = vd[k].stop_weight; vd[k].stop_weight = k === t ? 1 : 0; }
+      const v = spawnVehicle();
+      for (const k in vd) vd[k].stop_weight = saved[k];
+      return v.type;
+    },
     skipIntro: () => closeIntro(),
     screenOf: (x, z) => { const p = proj(x, z); return { x: Math.round(p.x), y: Math.round(p.y) }; },
     slots: () => G.slots.map((s) => ({ id: s.id, type: s.type, x: s.x, z: s.z, built: !!G.placed[s.id], ...proj(s.x, s.z) })),
