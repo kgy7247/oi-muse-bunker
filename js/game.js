@@ -1290,6 +1290,7 @@
   /* ----------------------------------------------------------- save/load */
   var SAVE_KEY = 'oimb_save_v1';
   var offlineGain = 0;
+  var skipSave = false;
 
   function serialize() {
     return {
@@ -1309,6 +1310,7 @@
   }
 
   function save() {
+    if (skipSave) return;
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify(serialize()));
       G.lastSave = Date.now();
@@ -1533,6 +1535,7 @@
       save: save,
       /* QA: rewind the save clock and reload to exercise the offline reward */
       testOffline: function (hours) {
+        skipSave = true;
         var d = serialize();
         d.t = Date.now() - (hours || 2) * 3600 * 1000;
         try { localStorage.setItem(SAVE_KEY, JSON.stringify(d)); } catch (e) {}
