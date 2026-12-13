@@ -424,6 +424,587 @@ def build_parking_tile() -> ModelBuilder:
     return b
 
 
+# ================================================================ CAR: BUS ====
+def build_car_bus() -> ModelBuilder:
+    """2.5-head voxel tourist coach. Authored facing -Z, mirrored to +Z at the end.
+    Cream enamel upper, teal lower livery with a warm red pinstripe, lit side
+    windows, big windshield, warm destination sign, emissive head/taillights."""
+    b = ModelBuilder("car_bus")
+    CREAM = "#e9d9b8"
+    CREAM_D = "#d7c39e"
+    TEAL = "#2f6a68"
+    TEAL_D = "#24514f"
+    RED = "#bf4a2f"
+    DARK = "#33353a"
+    METAL = "#b6b8ba"
+    GLASS = "#2b3b4f"
+    WARM = "#ffd79b"
+
+    # --- wheels (front axle + wider rear pair) ----------------------------
+    def wheel(wx: float, wz: float, r: float, w: float, hub: float) -> None:
+        b.cylinder((wx, r, wz), r, w + 0.06, "#232326", mat="surface", axis="x", seg=16)
+        b.cylinder((wx + (0.006 if wx > 0 else -0.006), r, wz), hub, w + 0.012,
+                   METAL, mat="metal", axis="x", seg=14)
+        b.cylinder((wx + (0.010 if wx > 0 else -0.010), r, wz), hub * 0.40, w,
+                   "#7b7d82", mat="metal", axis="x", seg=10)
+
+    for wz, r, w, hub in ((-1.62, 0.34, 0.22, 0.19), (1.50, 0.34, 0.32, 0.20)):
+        for sx in (-0.86, 0.86):
+            wheel(sx, wz, r, w, hub)
+            b.box((sx, 0.24, wz + 0.40), (0.34, 0.24, 0.05), DARK, mat="surface")   # mud flap
+            b.box((sx, 0.62, wz), (0.05, 0.60, r * 2.45), "#26262a", mat="surface")  # wheel well
+
+    # --- livery body ------------------------------------------------------
+    b.box((0, 0.46, 0), (1.80, 0.16, 4.72), "#26262a", mat="surface")         # underbody
+    b.box((0, 0.53, 0), (1.80, 0.14, 4.80), TEAL_D, mat="surface")            # chassis rail
+    b.box((0, 0.73, 0), (1.94, 0.44, 4.94), TEAL, mat="surface")              # teal skirt
+    b.box((0, 0.985, 0), (1.955, 0.05, 4.90), RED, mat="surface", shade=False)  # pinstripe
+    b.box((0, 1.43, 0), (1.96, 0.84, 4.96), CREAM, mat="surface")             # enamel
+    b.box((0, 1.06, 0), (1.965, 0.06, 4.94), CREAM_D, mat="surface", shade=False)  # belt line
+    b.box((0, 1.90, 0), (1.90, 0.14, 4.86), shift(rgba(CREAM), 0.98), mat="surface", shade=False)   # roof rim
+    b.box((0, 1.98, 0), (1.82, 0.04, 4.78), shift(rgba(CREAM), 0.93), mat="surface", shade=False)
+
+    # --- side window band: dark recess + lit panes ------------------------
+    for sx in (-0.972, 0.972):
+        b.box((sx, 1.50, 0.20), (0.02, 0.62, 4.34), "#26262a", mat="surface")     # recessed band
+    for wz in (-1.64, -0.90, -0.16, 0.58, 1.32, 2.06):
+        for sx, outward in ((-0.99, -1), (0.99, 1)):
+            if outward < 0 and wz < -0.4:      # the -X side holds the entrance door
+                continue
+            b.box((sx, 1.50, wz), (0.035, 0.52, 0.64), WARM, mat="emissive_window")
+            b.box((sx + outward * 0.022, 1.79, wz), (0.04, 0.06, 0.72), DARK, mat="surface")  # hood rail
+            b.box((sx + outward * 0.022, 1.21, wz), (0.04, 0.06, 0.72), DARK, mat="surface")  # sill rail
+
+    # --- entrance door (-X, camera side) ----------------------------------
+    DX = -0.995
+    b.box((DX, 1.06, -1.27), (0.05, 1.62, 1.48), DARK, mat="surface")          # door frame
+    b.box((DX - 0.012, 1.52, -1.27), (0.04, 1.02, 1.26), GLASS, mat="glass")   # door glass
+    b.box((DX - 0.012, 1.52, -1.27), (0.045, 0.05, 1.30), METAL, mat="metal")  # centre post
+    b.box((DX - 0.012, 0.80, -1.27), (0.05, 0.30, 1.26), TEAL_D, mat="surface")
+    b.box((DX - 0.04, 0.40, -1.27), (0.12, 0.07, 0.90), "#4a4c50", mat="metal")  # step
+
+    # luggage hatch on the far side
+    b.box((0.988, 1.06, 0.55), (0.035, 0.44, 1.30), CREAM_D, mat="surface")
+    b.box((0.996, 1.06, 0.55), (0.02, 0.06, 1.10), METAL, mat="metal")
+
+    # --- front ---------------------------------------------------------
+    b.box((0, 1.50, -2.50), (1.76, 0.76, 0.06), GLASS, mat="glass")            # windshield
+    b.box((0, 1.90, -2.52), (1.84, 0.10, 0.10), CREAM_D, mat="surface")        # windshield header
+    b.box((0, 1.11, -2.52), (1.86, 0.10, 0.10), CREAM_D, mat="surface")
+    for sx in (-0.90, 0.90):
+        b.box((sx, 1.50, -2.52), (0.10, 0.80, 0.10), CREAM_D, mat="surface")
+    for wx in (-0.42, 0.42):                                                    # wipers
+        b.box((wx, 1.16, -2.545), (0.46, 0.04, 0.03), DARK, mat="surface",
+              rot=rot_matrix(0, 0, 12 if wx < 0 else -12))
+    # destination sign (warm LED)
+    b.box((0, 1.985, -2.505), (1.44, 0.20, 0.06), DARK, mat="surface")
+    b.box((0, 1.985, -2.53), (1.28, 0.14, 0.03), "#ffb454", mat="emissive_warm")
+    # head lamps, fog lamps, grille, bumper
+    for sx in (-0.66, 0.66):
+        b.box((sx, 0.84, -2.535), (0.44, 0.22, 0.05), "#fff6e2", mat="emissive_head")
+        b.box((sx, 0.84, -2.55), (0.34, 0.14, 0.03), "#fffaf0", mat="emissive_head")
+        b.box((sx * 1.42, 0.58, -2.535), (0.14, 0.12, 0.05), "#fff6e2", mat="emissive_head")
+    b.box((0, 0.82, -2.525), (1.06, 0.20, 0.04), "#43454a", mat="surface")
+    for sy in (0.78, 0.86):
+        b.box((0, sy, -2.545), (0.98, 0.03, 0.02), METAL, mat="metal")
+    b.box((0, 0.50, -2.55), (1.92, 0.26, 0.10), DARK, mat="surface")            # front bumper
+    b.box((0, 0.50, -2.60), (1.60, 0.10, 0.03), METAL, mat="metal")             # bumper trim
+    b.box((0, 0.36, -2.60), (0.46, 0.14, 0.03), "#e9e5d8", mat="surface")       # plate
+
+    # --- rear ----------------------------------------------------------
+    b.box((0, 1.58, 2.50), (1.60, 0.52, 0.06), GLASS, mat="glass")              # rear glass
+    b.box((0, 1.90, 2.52), (1.80, 0.10, 0.10), CREAM_D, mat="surface")
+    for sx in (-0.72, 0.72):
+        b.box((sx, 1.22, 2.535), (0.24, 0.44, 0.05), "#ff5b49", mat="emissive_tail")
+        b.box((sx, 0.98, 2.535), (0.20, 0.10, 0.05), "#ff7a6a", mat="emissive_tail")
+    b.box((0, 0.90, 2.525), (1.30, 0.34, 0.05), "#43454a", mat="surface")       # engine vent
+    for sy in (0.78, 0.86, 0.94, 1.02):
+        b.box((0, sy, 2.545), (1.22, 0.03, 0.02), METAL, mat="metal")
+    b.box((0, 2.02, 2.50), (0.30, 0.06, 0.04), "#ff7a6a", mat="emissive_tail")  # high brake light
+    b.box((0, 0.52, 2.55), (1.92, 0.26, 0.10), DARK, mat="surface")
+    b.box((0, 0.38, 2.60), (0.46, 0.14, 0.03), "#e9e5d8", mat="surface")
+    b.box((0, 0.26, 2.45), (0.24, 0.14, 0.14), DARK, mat="metal")               # exhaust
+
+    # --- mirrors --------------------------------------------------------
+    for sx in (-1, 1):
+        b.box((sx * 1.00, 1.82, -2.34), (0.10, 0.05, 0.06), DARK, mat="surface")
+        b.box((sx * 1.045, 1.74, -2.34), (0.05, 0.26, 0.12), DARK, mat="surface")
+
+    # --- roof gear -------------------------------------------------------
+    b.box((0, 2.105, 1.05), (1.05, 0.16, 1.34), "#b6b8b6", mat="metal")       # AC unit
+    b.box((0, 2.19, 1.05), (0.86, 0.06, 1.10), "#9b9d9d", mat="metal")
+    for sz in (0.72, 1.38):
+        b.box((0, 2.215, sz), (0.72, 0.05, 0.12), "#82848a", mat="metal")
+    b.box((0, 2.08, -1.35), (0.62, 0.10, 0.62), CREAM_D, mat="surface")        # roof hatch
+    b.box((0, 2.135, -1.35), (0.50, 0.03, 0.50), "#3a3b3f", mat="surface")
+    b.box((0, 2.10, 2.02), (0.20, 0.12, 0.20), "#8f9192", mat="metal")         # antenna base
+    b.box((0, 2.22, 2.02), (0.05, 0.18, 0.05), METAL, mat="metal")
+
+    b.mirror_z()
+    b.normalize((2.0, 2.3, 5.2))
+    return b
+
+
+# ================================================================ CAR: SUV ====
+def build_car_suv() -> ModelBuilder:
+    """Chunky 2.5-head voxel SUV with fender flares, roof rails and a roof box."""
+    b = ModelBuilder("car_suv")
+    BODY = "#9d4638"
+    BODY_D = "#84382c"
+    TRIM = "#3f4145"
+    DARK = "#2e3034"
+    GLASS = "#2b3b4f"
+    CREAM = "#e7e0d0"
+
+    # wheels
+    for sx in (-0.76, 0.76):
+        for sz in (-1.18, 1.18):
+            b.cylinder((sx, 0.33, sz), 0.33, 0.22, "#232326", mat="surface", axis="x", seg=16)
+            b.cylinder((sx + (0.006 if sx > 0 else -0.006), 0.33, sz), 0.175, 0.235,
+                       "#b0b2b4", mat="metal", axis="x", seg=14)
+            b.cylinder((sx + (0.010 if sx > 0 else -0.010), 0.33, sz), 0.065, 0.22,
+                       "#7d7f82", mat="metal", axis="x", seg=10)
+            # fender flares
+            b.box((sx * 1.10, 0.62, sz), (0.09, 0.30, 0.90), TRIM, mat="surface")
+
+    # body
+    b.box((0, 0.78, 0), (1.70, 0.74, 3.46), BODY, mat="surface")
+    b.box((0, 0.46, 0), (1.70, 0.20, 3.10), TRIM, mat="surface")            # rocker
+    b.box((0, 0.36, -1.83), (1.68, 0.20, 0.20), DARK, mat="surface")        # front bumper
+    b.box((0, 0.36, 1.83), (1.68, 0.20, 0.20), DARK, mat="surface")         # rear bumper
+    b.box((0, 0.30, -1.86), (1.20, 0.10, 0.06), "#8f9192", mat="metal")    # skid plate
+    b.box((0, 0.30, 1.86), (1.20, 0.10, 0.06), "#8f9192", mat="metal")
+
+    # cabin + glass band
+    b.box((0, 1.19, 0.10), (1.60, 0.46, 2.22), BODY, mat="surface")
+    b.box((0, 1.24, 0.10), (1.63, 0.30, 2.26), GLASS, mat="glass")
+    for sz in (-0.24, 0.52):
+        b.box((0, 1.24, sz), (1.645, 0.31, 0.085), BODY, mat="surface")     # pillars
+    b.box((0, 1.44, 0.10), (1.56, 0.06, 2.14), shift(rgba(BODY), 1.04), mat="surface")
+
+    # roof rails + roof box
+    for sx in (-0.70, 0.70):
+        b.box((sx, 1.49, 0.10), (0.07, 0.05, 1.94), "#6f7276", mat="metal")
+    b.box((0, 1.58, 0.36), (0.92, 0.19, 1.24), "#45484c", mat="surface")
+    b.box((0, 1.60, 0.36), (0.96, 0.06, 1.18), "#5c6064", mat="surface")
+    for sz in (-0.06, 0.78):
+        b.box((0, 1.60, sz), (0.98, 0.05, 0.05), "#8f9192", mat="metal")
+
+    # lamps, grille, plate, mirrors
+    for sx in (-0.56, 0.56):
+        b.box((sx, 0.86, -1.815), (0.38, 0.16, 0.06), "#fff6e2", mat="emissive_head")
+        b.box((sx, 1.00, 1.815), (0.28, 0.20, 0.06), "#ff5b49", mat="emissive_tail")
+        b.box((sx * 1.30, 0.60, -1.82), (0.10, 0.09, 0.05), "#e8e2d4", mat="surface")
+    b.box((0, 0.70, -1.815), (0.86, 0.18, 0.05), "#43454a", mat="surface")
+    for sy in (0.66, 0.74):
+        b.box((0, sy, -1.835), (0.78, 0.03, 0.02), "#8f9192", mat="metal")
+    b.box((0, 0.46, -1.915), (0.40, 0.14, 0.03), CREAM, mat="surface")
+    b.box((0, 0.46, 1.915), (0.40, 0.14, 0.03), CREAM, mat="surface")
+    for sx in (-1, 1):
+        b.box((sx * 0.83, 1.14, -0.62), (0.12, 0.09, 0.15), BODY_D, mat="surface")
+        b.box((sx * 0.78, 1.11, -0.62), (0.06, 0.06, 0.07), DARK, mat="surface")
+        b.plate((sx * 0.845, 0.74, 0.40), (0.012, 0.46, 0.02), shift(rgba(BODY), 0.80))
+    b.box((0, 0.98, 1.90), (0.34, 0.10, 0.04), "#ff7a6a", mat="emissive_tail")  # rear spoiler light
+    b.box((0, 1.05, 1.72), (0.90, 0.10, 0.06), BODY_D, mat="surface")           # spoiler
+
+    b.mirror_z()
+    b.normalize((1.75, 1.55, 3.7))
+    return b
+
+
+# ================================================================= TREES ====
+def _tone(seed: int, base: str, spread: float = 0.11) -> np.ndarray:
+    """Deterministic tone variation for voxel clumps (same seed -> same colour)."""
+    f = 1.0 - spread + 2.0 * spread * (((seed * 37) % 11) / 10.0)
+    return shift(rgba(base), f)
+
+
+def _pine_skirt(b: ModelBuilder, y: float, w: float, thick: float, seed: int,
+                col: str, col_d: str, yaw_deg: float = 0.0) -> None:
+    """One branch layer of a fir: a thin square plate with a slightly wider, darker
+    needle brim hanging under its edge and four corner tips. Layers stay thin so the
+    trunk shows in the gaps between them."""
+    R = rot_matrix(0, yaw_deg, 0)
+    brim = thick * 0.55
+    b.box((0, y - brim / 2, 0), (w * 1.012, brim, w * 1.012), _tone(seed + 4, col_d, 0.025),
+          mat="surface", rot=R)
+    b.box((0, y + thick / 2, 0), (w, thick, w), _tone(seed, col, 0.025), mat="surface", rot=R)
+    tip = w * 0.20
+    ca, sa = math.cos(math.radians(yaw_deg)), math.sin(math.radians(yaw_deg))
+    for i, (dx, dz) in enumerate(((-1, -1), (1, -1), (-1, 1), (1, 1))):
+        ox, oz = dx * (w / 2 - tip * 0.25), dz * (w / 2 - tip * 0.25)
+        px, pz = ca * ox + sa * oz, -sa * ox + ca * oz
+        b.box((px, y + thick * 0.55, pz), (tip, thick * 0.9, tip), _tone(seed, col, 0.025),
+              mat="surface", rot=R)
+
+
+def build_tree_pine() -> ModelBuilder:
+    """Voxel pine: a tapered trunk under five thin, clearly separated branch layers
+    that step down in width, plus a small tip. Fits inside one 2x2 m tile."""
+    b = ModelBuilder("tree_pine")
+    TRUNK = "#6b4a2e"
+    TRUNK_D = "#523823"
+    PINE = "#3d6a3a"
+    PINE_L = "#497a41"
+    PINE_D = "#2c4f2c"
+    MOSS = "#4c6f37"
+
+    # trunk + root flare (visible between the branch layers)
+    b.box((0, 1.25, 0), (0.30, 2.50, 0.30), TRUNK, mat="wood")
+    b.box((0, 0.09, 0), (0.46, 0.18, 0.46), TRUNK_D, mat="wood")
+    b.box((0, 0.24, 0), (0.32, 0.18, 0.32), TRUNK, mat="wood")
+    for sx, sz in ((-1, -1), (1, 1)):
+        b.box((sx * 0.24, 0.07, sz * 0.18), (0.28, 0.12, 0.26), TRUNK_D, mat="wood")
+
+    tiers = ((1.04, 1.86, 0.16), (1.46, 1.48, 0.15), (1.83, 1.14, 0.14),
+             (2.15, 0.84, 0.13), (2.42, 0.56, 0.12))
+    for i, (y, w, t) in enumerate(tiers):
+        _pine_skirt(b, y, w, t, seed=i * 7 + 3, col=PINE if i % 2 == 0 else PINE_L, col_d=PINE_D,
+                    yaw_deg=0.0)
+    b.box((0, 2.56, 0), (0.40, 0.14, 0.40), _tone(4, PINE_D, 0.04), mat="surface")
+    b.box((0, 2.70, 0), (0.22, 0.18, 0.22), _tone(9, PINE, 0.04), mat="surface")
+    b.box((0, 2.82, 0), (0.10, 0.12, 0.10), _tone(14, PINE_L, 0.04), mat="surface")
+    # bare branch stubs poking out from under the lower layers
+    b.box((0.88, 0.98, 0.28), (0.26, 0.08, 0.08), TRUNK_D, mat="wood")
+    b.box((-0.82, 1.38, -0.30), (0.22, 0.07, 0.07), TRUNK_D, mat="wood")
+
+    # moss clump + two small stones at the base
+    b.box((0.44, 0.05, 0.40), (0.28, 0.10, 0.24), MOSS, mat="surface")
+    b.box((-0.46, 0.04, 0.32), (0.20, 0.08, 0.18), "#8d8677", mat="surface")
+
+    b.normalize((1.9, None, 1.9))
+    return b
+
+
+def build_tree_autumn() -> ModelBuilder:
+    """Voxel maple: forked trunk under a rounded red/orange/gold canopy."""
+    b = ModelBuilder("tree_autumn")
+    TRUNK = "#6b4a2e"
+    TRUNK_D = "#523823"
+    LEAF = ("#c9552f", "#d97a33", "#e0a53c", "#a83c2a")
+
+    b.box((0, 0.70, 0), (0.24, 1.40, 0.24), TRUNK, mat="wood")
+    b.box((0, 0.08, 0), (0.44, 0.16, 0.44), TRUNK_D, mat="wood")
+    b.box((0, 1.28, 0), (1.10, 0.16, 0.17), TRUNK, mat="wood", rot=rot_matrix(0, 0, 16))
+    b.box((0.34, 1.42, 0.10), (0.16, 0.62, 0.15), TRUNK, mat="wood", rot=rot_matrix(0, 0, -22))
+    b.box((-0.40, 1.38, -0.10), (0.15, 0.58, 0.14), TRUNK, mat="wood", rot=rot_matrix(0, 0, 26))
+    b.box((0.02, 1.52, 0.34), (0.14, 0.50, 0.14), TRUNK, mat="wood", rot=rot_matrix(18, 0, 6))
+
+    # canopy: 3 stacked voxel layers, wider in the middle, clumped tones
+    layers = ((1.52, 1.30, 0.34, 5), (1.86, 1.86, 0.52, 6), (2.36, 1.44, 0.46, 5), (2.70, 0.80, 0.36, 3))
+    for li, (y, w, h, n) in enumerate(layers):
+        cell = w / n
+        for ix in range(n):
+            for iz in range(n):
+                cx = -w / 2 + cell * (ix + 0.5)
+                cz = -w / 2 + cell * (iz + 0.5)
+                edge = ix in (0, n - 1) or iz in (0, n - 1)
+                if edge and (ix * 7 + iz * 5 + li * 3) % 4 == 0:
+                    continue                            # ragged outline
+                col = LEAF[(ix * 3 + iz * 5 + li * 2) % len(LEAF)]
+                b.box((cx, y + h * 0.5 + (cell * 0.1 if (ix + iz) % 2 else 0.0), cz),
+                      (cell * 1.02, h, cell * 1.02), _tone(ix * 11 + iz * 7 + li, col, 0.10),
+                      mat="surface")
+    b.box((0, 3.06, 0), (0.30, 0.16, 0.30), _tone(2, LEAF[1]), mat="surface")
+
+    # fallen leaves around the trunk
+    for i, (lx, lz) in enumerate(((0.46, 0.34), (-0.52, 0.22), (0.20, -0.50), (-0.30, -0.42),
+                                  (0.62, -0.12), (-0.14, 0.56))):
+        b.box((lx, 0.015, lz), (0.16, 0.03, 0.12), _tone(i + 5, LEAF[i % 4], 0.08),
+              mat="surface", rot=rot_matrix(0, (i * 37) % 180, 0))
+
+    b.normalize((1.9, None, 1.9))
+    return b
+
+
+# ================================================================ GAZEBO ====
+def build_gazebo() -> ModelBuilder:
+    """Wooden lookout pavilion, 2x2 tiles (4.0 x 4.0 m): stone plinth, plank deck,
+    railings on three sides, front steps (+Z), stepped tile hip roof, two lanterns."""
+    b = ModelBuilder("gazebo", front="+Z")
+    WOOD = "#a5724a"
+    WOOD_L = "#c08b58"
+    WOOD_D = "#6f4a2b"
+    WOOD_DD = "#4e3320"
+    STONE = "#8d8677"
+    ROOF_A = "#8d6146"
+    ROOF_B = "#9d7153"
+    ROOF_D = "#a97c5a"
+    ROOF_C = "#74503a"
+    LANTERN = "#ffc07a"
+    CREAM = "#f6e7c6"
+    INK = "#3a2a1c"
+
+    # plinth + deck
+    b.box((0, 0.07, 0), (3.90, 0.14, 3.90), STONE, mat="surface")
+    b.box((0, 0.19, 0), (3.70, 0.10, 3.70), WOOD, mat="wood")
+    for i in range(9):
+        b.plate((-1.60 + i * 0.40, 0.245, 0), (0.035, 0.004, 3.60), shift(rgba(WOOD), 0.80))
+
+    # posts + head beams
+    for sx in (-1.55, 1.55):
+        for sz in (-1.55, 1.55):
+            b.box((sx, 1.42, sz), (0.24, 2.34, 0.24), WOOD_D, mat="wood")
+            b.box((sx, 0.36, sz), (0.32, 0.20, 0.32), WOOD_DD, mat="wood")
+    for (cx, cz, sx, sz) in ((0, -1.55, 3.34, 0.18), (-1.55, 0, 0.18, 3.34),
+                            (1.55, 0, 0.18, 3.34), (0, 1.55, 3.34, 0.18)):
+        b.box((cx, 2.50, cz), (sx, 0.22, sz), WOOD_D, mat="wood")
+
+    # railings on -X, +X, -Z (front +Z stays open for the view)
+    for (x0, z0, x1, z1) in ((-1.55, -1.55, -1.55, 1.55), (1.55, -1.55, 1.55, 1.55),
+                            (-1.55, -1.55, 1.55, -1.55)):
+        horiz = abs(x1 - x0) > abs(z1 - z0)
+        cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
+        ln = abs(x1 - x0) + abs(z1 - z0)
+        size_top = (ln, 0.10, 0.13) if horiz else (0.13, 0.10, ln)
+        size_low = (ln, 0.09, 0.11) if horiz else (0.11, 0.09, ln)
+        b.box((cx, 1.10, cz), size_top, WOOD_L, mat="wood")
+        b.box((cx, 0.62, cz), size_low, WOOD, mat="wood")
+        n = 6
+        for i in range(n):
+            t = (i + 0.5) / n
+            px = x0 + (x1 - x0) * t
+            pz = z0 + (z1 - z0) * t
+            b.box((px, 0.86, pz), (0.09, 0.52, 0.09), WOOD_D, mat="wood")
+
+    # bench + low table inside
+    b.box((0, 0.46, 0.75), (2.10, 0.09, 0.52), WOOD_L, mat="wood")
+    for sx in (-0.85, 0.85):
+        b.box((sx, 0.31, 0.75), (0.13, 0.44, 0.44), WOOD_D, mat="wood")
+    b.box((0, 0.46, 0.30), (2.10, 0.09, 0.10), WOOD, mat="wood")
+    b.box((0, 0.62, 0.55), (2.10, 0.30, 0.07), WOOD_D, mat="wood")
+    b.box((-0.30, 0.38, -0.55), (0.90, 0.09, 0.90), WOOD_L, mat="wood")
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            b.box((-0.30 + sx * 0.34, 0.26, -0.55 + sz * 0.34), (0.09, 0.24, 0.09),
+                  WOOD_D, mat="wood")
+    b.cylinder((-0.30, 0.50, -0.55), 0.11, 0.14, "#8f9296", mat="metal", axis="y", seg=10)
+    b.sphere((-0.30, 0.60, -0.55), 0.09, "#cfd2d4", mat="metal", seg=6, rings=3)
+
+    # front steps
+    b.box((0, 0.20, 1.86), (1.60, 0.10, 0.26), STONE, mat="surface")
+    b.box((0, 0.11, 1.92), (1.30, 0.10, 0.20), shift(rgba(STONE), 0.92), mat="surface")
+
+    # stepped tile hip roof (7 courses, steep pavilion pitch ~50 deg)
+    base_y, step_y = 2.58, 0.225
+    courses = 7
+    for i in range(courses):
+        y = base_y + i * step_y
+        sx = 3.98 - i * 0.36
+        sz = 3.98 - i * 0.46
+        n = max(3, int(round(sx / 0.50)))
+        w = sx / n
+        for j in range(n):
+            x = -sx / 2 + w / 2 + j * w
+            col = shift(rgba(ROOF_A if i % 2 == 0 else ROOF_B), 0.93 + 0.07 * ((j * 5 + i * 3) % 3))
+            b.plate((x, y + 0.07, 0), (w * 0.965, 0.14, sz), col)
+        for lz in (-sz / 2 + 0.05, sz / 2 - 0.05):
+            b.plate((0, y + 0.05, lz), (sx * 0.985, 0.05, 0.09), shift(rgba(ROOF_D), 1.02))
+        if i == 0:
+            for lz in (-sz / 2 - 0.01, sz / 2 + 0.01):
+                b.box((0, y + 0.01, lz), (sx + 0.04, 0.22, 0.06), WOOD_DD, mat="wood")
+            for lx in (-sx / 2 - 0.01, sx / 2 + 0.01):
+                b.box((lx, y + 0.01, 0), (0.06, 0.22, sz + 0.04), WOOD_DD, mat="wood")
+            for k in range(9):
+                rx = -1.9 + k * 0.475
+                for rz in (-sz / 2 - 0.04, sz / 2 + 0.04):
+                    b.box((rx, y - 0.05, rz), (0.09, 0.11, 0.26), WOOD, mat="wood")
+    ridge_y = base_y + courses * step_y
+    b.plate((0, ridge_y + 0.01, 0), (1.78, 0.14, 0.74), ROOF_D)
+    b.box((0, ridge_y + 0.14, 0), (1.66, 0.18, 0.26), shift(rgba(ROOF_C), 1.05), mat="surface")
+    for sx in (-0.78, 0.78):
+        b.box((sx, ridge_y + 0.10, 0), (0.20, 0.20, 0.40), ROOF_C, mat="surface")
+    b.sphere((0, ridge_y + 0.34, 0), 0.11, "#c9a86a", mat="metal", seg=8, rings=4)
+
+    # hanging lanterns + wind chime on the front eave
+    for sx in (-1.36, 1.36):
+        b.box((sx, 2.44, 1.90), (0.03, 0.24, 0.03), WOOD_DD, mat="wood")
+        b.box((sx, 2.26, 1.90), (0.20, 0.22, 0.20), LANTERN, mat="emissive_warm")
+        b.box((sx, 2.39, 1.90), (0.24, 0.05, 0.24), WOOD_DD, mat="wood")
+        b.box((sx, 2.13, 1.90), (0.24, 0.05, 0.24), WOOD_DD, mat="wood")
+    for i in range(3):
+        b.box((0.0 + i * 0.16 - 0.16, 2.26 - i * 0.16, 1.96), (0.05, 0.16, 0.03), "#c9a86a", mat="metal")
+
+    # name plaque hung under the front eave, readable from the +Z side
+    for sx in (-0.52, 0.52):
+        b.box((sx, 2.40, 1.72), (0.045, 0.24, 0.045), WOOD_DD, mat="wood")
+    b.box((0, 2.16, 1.72), (1.30, 0.32, 0.07), WOOD_DD, mat="wood")
+    b.box((0, 2.16, 1.762), (1.10, 0.20, 0.03), CREAM, mat="surface")
+    for i, bx in enumerate((-0.31, 0.0, 0.31)):
+        b.box((bx, 2.18, 1.780), (0.21, 0.042, 0.02), INK, mat="surface")
+        b.box((bx, 2.13, 1.780), (0.13, 0.032, 0.02), INK, mat="surface")
+
+    b.normalize((4.0, None, 4.0))
+    return b
+
+
+# ============================================================ GROUND TILES ===
+def build_road_tile() -> ModelBuilder:
+    """2.0 x 2.0 m asphalt road tile (top face y = 0.14): symmetric tone blocks so
+    neighbouring tiles meet without a seam, dashed centre line running along Z.
+    Place at y = -0.14 to put the road surface exactly on y = 0."""
+    b = ModelBuilder("road_tile")
+    ASPHALT = "#4a4b52"
+    LINE = "#ece5d6"
+    n, top, paint = 8, 0.132, 0.008
+    for ix in range(n):
+        for iz in range(n):
+            x = -1.0 + (ix + 0.5) * (2.0 / n)
+            z = -1.0 + (iz + 0.5) * (2.0 / n)
+            sym = (min(ix, n - 1 - ix) * 3 + min(iz, n - 1 - iz) * 5) % 4
+            col = shift(rgba(ASPHALT), 0.955 + 0.03 * sym)
+            b.box((x, top / 2, z), (2.0 / n, top, 2.0 / n), col, mat="surface", shade=False)
+    # centre dash: 1.0 m dash from z = -1 to 0, 1.0 m gap -> seamless when repeated
+    b.plate((0, top + paint / 2, -0.5), (0.11, paint, 1.0), LINE)
+    # worn edge studs at the tile boundary (symmetric, so seams line up)
+    for sz in (-1.0 + 0.06, 1.0 - 0.06):
+        for sx in (-0.62, 0.62):
+            b.box((sx, top + 0.003, sz), (0.10, 0.006, 0.10), shift(rgba(ASPHALT), 1.35), mat="surface", shade=False)
+    # manhole cover, patch, cracks, fallen leaf
+    b.cylinder((0.55, top - 0.004, 0.55), 0.20, 0.012, "#5c5d63", mat="metal", axis="y", seg=14)
+    for i in range(4):
+        b.plate((0.55, top + 0.004, 0.43 + i * 0.08), (0.30, 0.004, 0.03), shift(rgba(ASPHALT), 0.72))
+    b.plate((-0.58, top + 0.003, -0.62), (0.36, 0.006, 0.26), shift(rgba(ASPHALT), 0.78))
+    b.plate((0.30, top + 0.003, -0.42), (0.30, 0.006, 0.035), shift(rgba(ASPHALT), 1.22))
+    b.plate((0.44, top + 0.003, -0.30), (0.035, 0.006, 0.22), shift(rgba(ASPHALT), 1.22))
+    b.box((-0.34, top + 0.004, 0.30), (0.13, 0.008, 0.09), "#b5792f", mat="surface")
+
+    b.normalize((2.0, None, 2.0))
+    return b
+
+
+def build_grass_tile() -> ModelBuilder:
+    """2.0 x 2.0 m lawn tile (top face y = 0.14): symmetric clumps, moss, clover and
+    tiny flowers that never cross the tile edge, so it repeats without seams.
+    Place at y = -0.14 to put the lawn surface just under y = 0."""
+    b = ModelBuilder("grass_tile")
+    GRASS = "#6b8f43"
+    GRASS_D = "#64873e"
+    GRASS_L = "#719549"
+    MOSS = "#62833d"
+    SOIL = "#5b4a30"
+    STONE = "#a9a18f"
+    top = 0.132          # lawn surface; place the tile at y = -0.14 -> surface ~ y 0
+    soil_top = 0.098
+
+    # soil body + a fine, almost uniform lawn course (no visible patchwork)
+    b.box((0, soil_top / 2, 0), (2.0, soil_top, 2.0), SOIL, mat="surface", shade=False)
+    b.box((0, (soil_top + top) / 2, 0), (2.0, top - soil_top, 2.0), GRASS, mat="surface", shade=False)
+    # mown streaks: thin, slightly darker blades of flattened grass (short, inset)
+    for i in range(6):
+        ang = (i * 37) % 180
+        cx = -0.58 + ((i * 53) % 100) / 100 * 1.16
+        cz = -0.58 + ((i * 29) % 100) / 100 * 1.16
+        ln = 0.34 + 0.10 * (i % 3)
+        b.plate((cx, top + 0.0015, cz), (ln, 0.003, 0.042), MOSS, rot=rot_matrix(0, ang, 0))
+    for (px, pz) in ((0.30, -0.66), (-0.30, 0.66)):
+        b.box((px, top + 0.004, pz), (0.14, 0.008, 0.10), STONE, mat="surface")
+    # clover tufts (3 small blades per clump) reaching y = 0.14
+    clumps = ((-0.44, 0.16), (0.44, 0.14), (0.16, -0.38), (-0.16, 0.62),
+              (0.70, -0.08), (-0.72, -0.14), (0.08, 0.12), (-0.06, -0.70),
+              (0.26, 0.42), (-0.32, -0.24), (0.56, 0.32), (-0.54, 0.40))
+    for i, (cx, cz) in enumerate(clumps):
+        for k in range(3):
+            ox = (k - 1) * 0.05
+            oz = ((k * 7) % 3 - 1) * 0.045
+            b.box((cx + ox, top + 0.004, cz + oz), (0.042, 0.008, 0.042),
+                  _tone(i * 5 + k, GRASS_L if k % 2 else GRASS, 0.04), mat="surface")
+    for i, (fx, fz, col) in enumerate(((-0.28, 0.44, "#d9cf9c"), (0.36, 0.46, "#d5d0bd"),
+                                       (0.52, -0.42, "#d9cf9c"), (-0.46, -0.28, "#cfa2af"))):
+        b.box((fx, top + 0.004, fz), (0.042, 0.008, 0.042), col, mat="surface")
+        b.box((fx, top + 0.001, fz), (0.026, 0.003, 0.026), GRASS_D, mat="surface")
+
+    b.normalize((2.0, None, 2.0))
+    return b
+
+
+# ================================================================== PROPS ====
+def build_props_streetlamp() -> ModelBuilder:
+    """Wooden street lamp with a cross arm and three warm bulbs (emissive 3.0),
+    plus a small hanging sign and a flower pot at the base."""
+    b = ModelBuilder("props_streetlamp", front="+Z")
+    WOOD = "#8a5f3c"
+    WOOD_D = "#5f4128"
+    METAL = "#4a4c50"
+    STONE = "#8d8677"
+    WARM = "#ffd79b"
+    CREAM = "#f6e7c6"
+    INK = "#3a2a1c"
+
+    # stone base + post
+    b.box((0, 0.07, 0), (0.56, 0.14, 0.56), STONE, mat="surface")
+    b.box((0, 0.16, 0), (0.40, 0.06, 0.40), shift(rgba(STONE), 0.92), mat="surface")
+    b.box((0, 1.55, 0), (0.17, 2.72, 0.17), WOOD, mat="wood")
+    for i in range(4):
+        b.box((0, 0.34 + i * 0.62, 0), (0.22, 0.07, 0.22), WOOD_D, mat="wood")
+    # cross arm
+    b.box((0, 2.86, 0), (1.32, 0.11, 0.13), WOOD_D, mat="wood")
+    for sx in (-0.62, 0.62):
+        b.box((sx, 3.00, 0), (0.09, 0.26, 0.09), WOOD_D, mat="wood", rot=rot_matrix(0, 0, 18 if sx < 0 else -18))
+        b.box((sx * 0.98, 2.74, 0), (0.05, 0.20, 0.05), METAL, mat="metal")
+        b.sphere((sx * 0.98, 2.58, 0), 0.095, WARM, mat="emissive_warm", seg=8, rings=4)
+        b.box((sx * 0.98, 2.70, 0), (0.13, 0.05, 0.13), METAL, mat="metal")
+    # top lantern
+    b.box((0, 3.00, 0), (0.30, 0.30, 0.30), WARM, mat="emissive_warm")
+    b.box((0, 3.17, 0), (0.38, 0.06, 0.38), WOOD_D, mat="wood")
+    b.box((0, 2.84, 0), (0.38, 0.06, 0.38), WOOD_D, mat="wood")
+    b.box((0, 3.26, 0), (0.10, 0.12, 0.10), WOOD_D, mat="wood")
+    # hanging sign (+Z side)
+    b.box((0.30, 2.20, 0.14), (0.03, 0.20, 0.03), METAL, mat="metal")
+    b.box((0.30, 2.02, 0.14), (0.66, 0.38, 0.07), WOOD_D, mat="wood")
+    b.box((0.30, 2.02, 0.18), (0.52, 0.26, 0.03), CREAM, mat="surface")
+    for i, bx in enumerate((0.16, 0.30, 0.44)):
+        b.box((bx, 2.04, 0.196), (0.10, 0.04, 0.02), INK, mat="surface")
+        b.box((bx, 1.99, 0.196), (0.07, 0.03, 0.02), INK, mat="surface")
+    # flower pot
+    b.cylinder((0.34, 0.14, 0.34), 0.14, 0.20, "#a06a4a", mat="surface", axis="y", seg=10)
+    b.box((0.34, 0.26, 0.34), (0.20, 0.10, 0.20), "#4f7a3a", mat="surface")
+    b.box((0.34, 0.32, 0.34), (0.10, 0.07, 0.10), "#d9624a", mat="surface")
+    b.cylinder((-0.34, 0.10, -0.30), 0.10, 0.14, "#7d8a6a", mat="metal", axis="y", seg=8)
+
+    b.normalize(None)
+    return b
+
+
+def build_props_bench() -> ModelBuilder:
+    """Wooden park bench with a backrest and iron side frames."""
+    b = ModelBuilder("props_bench", front="+Z")
+    WOOD = "#b07b4c"
+    WOOD_L = "#c99663"
+    WOOD_D = "#8a5c37"
+    IRON = "#3f4145"
+
+    # iron side frames: front leg, back leg, seat rail and a leaning back post (one profile)
+    for sx in (-0.78, 0.78):
+        b.box((sx, 0.21, 0.19), (0.08, 0.42, 0.08), IRON, mat="metal")
+        b.box((sx, 0.21, -0.17), (0.08, 0.42, 0.08), IRON, mat="metal")
+        b.box((sx, 0.05, 0.19), (0.15, 0.03, 0.15), IRON, mat="metal")
+        b.box((sx, 0.05, -0.17), (0.15, 0.03, 0.15), IRON, mat="metal")
+        b.box((sx, 0.42, 0.01), (0.08, 0.06, 0.46), IRON, mat="metal")
+        b.box((sx, 0.68, -0.205), (0.08, 0.52, 0.07), IRON, mat="metal", rot=rot_matrix(-10, 0, 0))
+    # seat: 3 planks from the front edge back over the back post
+    for i, sz in enumerate((0.16, 0.0, -0.16)):
+        b.box((0, 0.47, sz), (1.68, 0.055, 0.145), WOOD_L if i == 1 else WOOD, mat="wood")
+    b.box((0, 0.435, -0.16), (1.66, 0.05, 0.10), WOOD_D, mat="wood")   # rear seat stringer
+    # backrest: three planks sitting straight on the seat's rear edge
+    for i, sy in enumerate((0.555, 0.665, 0.775)):
+        b.box((0, sy, -0.205 - (sy - 0.555) * 0.17), (1.68, 0.10, 0.05), WOOD if i % 2 == 0 else WOOD_L,
+              mat="wood", rot=rot_matrix(-10, 0, 0))
+    b.box((0, 0.855, -0.258), (1.72, 0.06, 0.075), WOOD_D, mat="wood", rot=rot_matrix(-10, 0, 0))
+    b.box((0, 0.505, -0.196), (1.62, 0.05, 0.06), WOOD_D, mat="wood")   # back support rail
+    # armrests on the side frames
+    for sx in (-0.83, 0.83):
+        b.box((sx, 0.60, 0.0), (0.09, 0.05, 0.58), WOOD_D, mat="wood")
+        b.box((sx, 0.52, 0.22), (0.055, 0.17, 0.055), IRON, mat="metal")
+    # small details: two fallen leaves + a mug left behind
+    b.box((-0.30, 0.500, 0.02), (0.11, 0.02, 0.08), "#b5792f", mat="surface", rot=rot_matrix(0, 22, 0))
+    b.box((0.42, 0.505, -0.12), (0.09, 0.02, 0.07), "#c9552f", mat="surface", rot=rot_matrix(0, -14, 0))
+    b.cylinder((0.58, 0.555, 0.04), 0.055, 0.11, "#e9e2d2", mat="surface", axis="y", seg=10)
+
+    b.normalize(None)
+    return b
+
+
 # =================================================================== main ====
 BUILDS = [
     ("reststop_main", build_reststop_main, {
@@ -448,6 +1029,57 @@ BUILDS = [
         "role": "parking bay floor tile", "footprint_m": [2.0, 4.0], "footprint_tiles": [1, 2],
         "description": "Asphalt blocks with the top face at y=0, white bay lines 0.01 m above the surface, "
                        "yellow/black wheel stopper, small wear details. Car drives in from -Z.",
+    }),
+    # --- batch 1 expansion -------------------------------------------------
+    ("car_bus", build_car_bus, {
+        "role": "tourist coach", "bbox_m": [2.0, 2.3, 5.2],  # 1 x 2.6 tiles
+        "description": "2.5-head voxel coach: cream enamel upper, teal lower livery with a red pinstripe, "
+                       "six lit side windows (+X) and four plus an entrance door on -X, raked windshield, "
+                       "warm LED destination sign, emissive head/fog/taillights, roof AC unit and hatch. Faces +Z.",
+        "tile_step": "2.0 m grid: 1 x 2.6 tiles (drive it on road_tile, not in a parking bay)",
+    }),
+    ("car_suv", build_car_suv, {
+        "role": "miniature SUV", "bbox_m": [1.75, 1.55, 3.7],
+        "description": "2.5-head voxel SUV with fender flares, roof rails and a roof box, chunky wheels, "
+                       "dark glass band, emissive headlights and taillights. Faces +Z.",
+    }),
+    ("tree_pine", build_tree_pine, {
+        "role": "pine tree", "footprint_m": [1.9, 1.9],
+        "description": "Tapered trunk with a root flare and five stepped needle tiers (clumped voxels, "
+                       "deterministic tone variation), moss and stones at the base. Fits inside one 2x2 m tile.",
+    }),
+    ("tree_autumn", build_tree_autumn, {
+        "role": "autumn maple", "footprint_m": [1.9, 1.9],
+        "description": "Forked trunk under a rounded four-layer canopy of red/orange/gold voxels with a "
+                       "ragged outline, fallen leaves scattered on the ground. Fits inside one 2x2 m tile.",
+    }),
+    ("gazebo", build_gazebo, {
+        "role": "lookout pavilion", "footprint_m": [4.0, 4.0], "footprint_tiles": [2, 2],
+        "description": "Stone plinth, plank deck, four posts with head beams, railings on three sides "
+                       "(open +Z side for the view), front steps, bench and low table, five-course stepped "
+                       "tile hip roof with ridge cap and finial, two warm lanterns and a wind chime.",
+    }),
+    ("road_tile", build_road_tile, {
+        "role": "asphalt road tile", "footprint_m": [2.0, 2.0], "footprint_tiles": [1, 1],
+        "description": "2.0 x 2.0 m asphalt tile, top face at y=0.14. Symmetric tone blocks + edge studs so "
+                       "neighbouring tiles meet seamlessly; dashed centre line along Z (1 m dash / 1 m gap, "
+                       "period = tile). Place at y = -0.14 so the road surface sits on y = 0.",
+    }),
+    ("grass_tile", build_grass_tile, {
+        "role": "lawn tile", "footprint_m": [2.0, 2.0], "footprint_tiles": [1, 1],
+        "description": "2.0 x 2.0 m lawn tile, top face at y=0.14. Symmetric grass blocks, moss patches, "
+                       "clover tufts and tiny flowers kept away from the edges, so it repeats seamlessly. "
+                       "Place at y = -0.14 so the lawn sits just under y = 0.",
+    }),
+    ("props_streetlamp", build_props_streetlamp, {
+        "role": "street lamp prop",
+        "description": "Wooden post on a stone base with a cross arm, three warm bulbs and a top lantern "
+                       "(M_EmissiveWarm, strength 3.0), hanging sign and a flower pot.",
+    }),
+    ("props_bench", build_props_bench, {
+        "role": "park bench prop",
+        "description": "Wooden seat and backrest slats on iron side frames with armrests; two fallen leaves "
+                       "and a mug left on the seat.",
     }),
 ]
 

@@ -1,0 +1,226 @@
+{
+  "camera": {
+    "fov_deg": 34.0,
+    "pitch_deg": -40.0,
+    "yaw_deg": -35.0,
+    "light": "sunset key #ffb07a (same as previews/)",
+    "background": "transparent (alpha 0)"
+  },
+  "sprites": {
+    "reststop_main": {
+      "file": "assets/web_sprites/reststop_main.png",
+      "size_px": 768,
+      "bbox_m": [
+        8.0,
+        4.57,
+        6.0
+      ],
+      "camera_dist_m": 21.44,
+      "px_per_m": 58.58,
+      "ground_anchor_px": [
+        384.0,
+        480.0
+      ]
+    },
+    "snack_stall": {
+      "file": "assets/web_sprites/snack_stall.png",
+      "size_px": 768,
+      "bbox_m": [
+        4.0,
+        2.89,
+        4.0
+      ],
+      "camera_dist_m": 12.387,
+      "px_per_m": 101.4,
+      "ground_anchor_px": [
+        384.0,
+        488.4
+      ]
+    },
+    "car_sedan": {
+      "file": "assets/web_sprites/car_sedan.png",
+      "size_px": 768,
+      "bbox_m": [
+        1.6,
+        1.4,
+        3.4
+      ],
+      "camera_dist_m": 7.819,
+      "px_per_m": 160.63,
+      "ground_anchor_px": [
+        384.0,
+        465.4
+      ]
+    },
+    "parking_tile": {
+      "file": "assets/web_sprites/parking_tile.png",
+      "size_px": 768,
+      "bbox_m": [
+        2.0,
+        0.14,
+        4.0
+      ],
+      "camera_dist_m": 8.725,
+      "px_per_m": 143.96,
+      "ground_anchor_px": [
+        384.0,
+        391.7
+      ]
+    },
+    "car_bus": {
+      "file": "assets/web_sprites/car_bus.png",
+      "size_px": 768,
+      "bbox_m": [
+        2.0,
+        2.3,
+        5.2
+      ],
+      "camera_dist_m": 11.754,
+      "px_per_m": 106.86,
+      "ground_anchor_px": [
+        384.0,
+        472.6
+      ]
+    },
+    "car_suv": {
+      "file": "assets/web_sprites/car_suv.png",
+      "size_px": 768,
+      "bbox_m": [
+        1.75,
+        1.55,
+        3.7
+      ],
+      "camera_dist_m": 8.534,
+      "px_per_m": 147.17,
+      "ground_anchor_px": [
+        384.0,
+        466.6
+      ]
+    },
+    "tree_pine": {
+      "file": "assets/web_sprites/tree_pine.png",
+      "size_px": 768,
+      "bbox_m": [
+        1.9,
+        2.88,
+        1.9
+      ],
+      "camera_dist_m": 7.681,
+      "px_per_m": 163.53,
+      "ground_anchor_px": [
+        384.0,
+        545.0
+      ]
+    },
+    "tree_autumn": {
+      "file": "assets/web_sprites/tree_autumn.png",
+      "size_px": 768,
+      "bbox_m": [
+        1.9,
+        3.14,
+        1.9
+      ],
+      "camera_dist_m": 8.059,
+      "px_per_m": 155.85,
+      "ground_anchor_px": [
+        384.0,
+        550.6
+      ]
+    },
+    "gazebo": {
+      "file": "assets/web_sprites/gazebo.png",
+      "size_px": 768,
+      "bbox_m": [
+        4.0,
+        4.605,
+        4.0
+      ],
+      "camera_dist_m": 14.224,
+      "px_per_m": 88.3,
+      "ground_anchor_px": [
+        384.0,
+        525.1
+      ]
+    },
+    "road_tile": {
+      "file": "assets/web_sprites/road_tile.png",
+      "size_px": 768,
+      "bbox_m": [
+        2.0,
+        0.14,
+        2.0
+      ],
+      "camera_dist_m": 5.522,
+      "px_per_m": 227.45,
+      "ground_anchor_px": [
+        384.0,
+        396.1
+      ]
+    },
+    "grass_tile": {
+      "file": "assets/web_sprites/grass_tile.png",
+      "size_px": 768,
+      "bbox_m": [
+        2.0,
+        0.14,
+        2.0
+      ],
+      "camera_dist_m": 5.522,
+      "px_per_m": 227.45,
+      "ground_anchor_px": [
+        384.0,
+        396.1
+      ]
+    },
+    "props_streetlamp": {
+      "file": "assets/web_sprites/props_streetlamp.png",
+      "size_px": 768,
+      "bbox_m": [
+        1.4059,
+        3.32,
+        0.8731
+      ],
+      "camera_dist_m": 7.234,
+      "px_per_m": 173.63,
+      "ground_anchor_px": [
+        384.0,
+        576.4
+      ]
+    },
+    "props_bench": {
+      "file": "assets/web_sprites/props_bench.png",
+      "size_px": 768,
+      "bbox_m": [
+        1.75,
+        0.9421,
+        0.5901
+      ],
+      "camera_dist_m": 4.043,
+      "px_per_m": 310.67,
+      "ground_anchor_px": [
+        384.0,
+        488.3
+      ]
+    }
+  },
+  "seamless_tiles": {
+    "road_tile": {
+      "file": "assets/web_sprites/road_tile_seamless.png",
+      "size_px": 512,
+      "covers_m": [
+        2.0,
+        2.0
+      ],
+      "projection": "orthographic top-down (+X right, +Z down), repeats in X and Z"
+    },
+    "grass_tile": {
+      "file": "assets/web_sprites/grass_tile_seamless.png",
+      "size_px": 512,
+      "covers_m": [
+        2.0,
+        2.0
+      ],
+      "projection": "orthographic top-down (+X right, +Z down), repeats in X and Z"
+    }
+  }
+}

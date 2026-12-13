@@ -1,7 +1,8 @@
 # 휴게소 타이쿤 — Godot 4 샘플 씬 규격 (뮤즈용)
 
-「시골 휴게소 힐링 타이쿤」 샘플 씬에 바로 꽂아 쓰는 **로우폴리 복셀풍 3D 에셋 4종**의 규격서입니다.
+「시골 휴게소 힐링 타이쿤」 샘플 씬에 바로 꽂아 쓰는 **로우폴리 복셀풍 3D 에셋 13종**의 규격서입니다.
 모든 수치는 실제 `.glb`를 세 가지 리더(자체 파서 / pygltflib / trimesh)로 다시 읽어 **실측**한 값입니다.
+같은 에셋을 웹 2D에서 쓰기 위한 **투명 PNG 스프라이트 + 이음매 없는 바닥 타일**과 **게임 수치 JSON**도 함께 들어 있습니다.
 
 ---
 
@@ -10,13 +11,22 @@
 | 파일 | 역할 | 실측 바운딩박스 (m) | 타일 | 삼각형 | 버텍스 | 용량 |
 |---|---|---|---|---|---|---|
 | `assets/models/reststop_main.glb` | 휴게소 본관 | 8.00 × 4.57 × 6.00 | 4 × 3 | 4,440 | 13,320 | 577 KB |
-| `assets/models/snack_stall.glb` | 간식 가판대 | 4.00 × 2.89 × 4.00 | 2 × 2 | 1,816 | 5,448 | 245 KB |
-| `assets/models/car_sedan.glb` | 소형 세단 | 1.60 × 1.40 × 3.40 | (0.8 × 1.7) | 880 | 2,640 | 122 KB |
-| `assets/models/parking_tile.glb` | 주차면 바닥 | 2.00 × 0.14 × 4.00 | 1 × 2 | 624 | 1,872 | 84 KB |
+| `assets/models/snack_stall.glb` | 간식 가판대 | 4.00 × 2.89 × 4.00 | 2 × 2 | 1,816 | 5,448 | 239 KB |
+| `assets/models/car_sedan.glb` | 소형 세단 | 1.60 × 1.40 × 3.40 | (0.8 × 1.7) | 880 | 2,640 | 119 KB |
+| `assets/models/car_suv.glb` | SUV | 1.75 × 1.55 × 3.70 | (0.9 × 1.85) | 1,120 | 3,360 | 149 KB |
+| `assets/models/car_bus.glb` | 관광버스 | 2.00 × 2.30 × 5.20 | (1 × 2.6) | 1,876 | 5,628 | 249 KB |
+| `assets/models/parking_tile.glb` | 주차면 바닥 | 2.00 × 0.14 × 4.00 | 1 × 2 | 624 | 1,872 | 82 KB |
+| `assets/models/road_tile.glb` | 아스팔트 도로 | 2.00 × 0.14 × 2.00 | 1 × 1 | 980 | 2,940 | 129 KB |
+| `assets/models/grass_tile.glb` | 잔디 | 2.00 × 0.14 × 2.00 | 1 × 1 | 648 | 1,944 | 85 KB |
+| `assets/models/tree_pine.glb` | 소나무 | 1.90 × 2.88 × 1.90 | 1 × 1 | 504 | 1,512 | 67 KB |
+| `assets/models/tree_autumn.glb` | 단풍나무 | 1.90 × 3.14 × 1.90 | 1 × 1 | 1,116 | 3,348 | 146 KB |
+| `assets/models/gazebo.glb` | 전망대 정자 | 4.00 × 4.61 × 4.00 | 2 × 2 | 2,044 | 6,132 | 268 KB |
+| `assets/models/props_streetlamp.glb` | 가로등 소품 | 1.41 × 3.32 × 0.87 | — | 516 | 1,548 | 71 KB |
+| `assets/models/props_bench.glb` | 나무 벤치 소품 | 1.75 × 0.94 × 0.59 | — | 364 | 1,092 | 50 KB |
 
-미리보기(PBR 없이 노을 라이팅만 적용한 오프스크린 렌더): `previews/*.png`
-- `reststop_main.png` (히어로 3/4 뷰), `reststop_main_front.png` (정면), `snack_stall.png`,
-  `car_sedan.png`, `parking_tile.png`, `scene_grid_test.png` (1타일 = 2 m 배치 검증)
+합계 **16,928 삼각형 / 50,784 버텍스**.
+
+미리보기(PBR 없이 노을 라이팅만 적용한 오프스크린 렌더): `previews/*.png` — 모델별 1장 + `scene_grid_test.png`(확장 배치 검증).
 
 ---
 
@@ -27,24 +37,38 @@
 - **피벗(원점)**: 모든 모델의 **바닥 · 발자국 중앙**
   - 실측: `bbox_min.y == 0`, `(bbox_min.x + bbox_max.x) / 2 == 0`, `(bbox_min.z + bbox_max.z) / 2 == 0`
   - 즉 노드를 `(x, 0, z)`에 놓으면 바닥에 딱 붙고, 발자국 중앙이 그 점에 옵니다.
-- **정면**: `+Z` (간판 · 출입구 · 카운터가 보이는 쪽). 카메라 리그(yaw −35°)가 +Z 쪽에 서므로 정면이 화면을 향합니다.
+- **정면**: `+Z` (간판 · 출입구 · 카운터 · 차 앞범퍼가 보이는 쪽). 카메라 리그(yaw −35°)가 +Z 쪽에 서므로 정면이 화면을 향합니다.
 - **타일 배치 공식**: 발자국이 `(i, j)` 셀에서 시작하고 타일 수가 `Nx × Nz`이면
   `pivot = (2.0 × (i + Nx / 2), 0, 2.0 × (j + Nz / 2))`
   - 예) 본관(4×3)을 `(0,0)` 셀에 놓으면 → `pivot = (4.0, 0, 3.0)`
   - 예) 주차면(1×2)을 `(0,0)` 셀에 두면 → `pivot = (1.0, 0, 2.0)`
 
-배치 예 (그대로 씬에 옮겨 검증한 값, `previews/scene_grid_test.png`):
+### 바닥 타일 높이 (중요)
+
+| 타일 | 두께 | 놓는 높이 | 표면 |
+|---|---|---|---|
+| `road_tile` | 0.14 | **y = −0.14** | y = 0 |
+| `grass_tile` | 0.14 | **y = −0.14** | y ≈ 0 (잔디결 0.14까지) |
+| `parking_tile` | 0.14 (패드 상면 ≈ 0.04) | **y = 0** | y ≈ 0.04 |
+
+즉 도로·잔디는 0.14 m 만큼 **내려서** 깔면 차량·건물·소품을 모두 `y = 0`에 놓을 수 있습니다.
+`road_tile`의 차선 파선은 **Z 방향**으로 달립니다(1 m 파선 + 1 m 공백, 주기 = 타일).
+도로를 X 방향으로 깔 때는 노드를 `rotation.y = 90°`로 돌리세요 (검증 장면이 그렇게 되어 있습니다).
+
+### 배치 예 (그대로 씬에 옮겨 검증한 값, `previews/scene_grid_test.png`)
 
 ```
-본관      pivot (0,   0, 0.4)   # 4x3, 중심이 원점 근처
-가판대    pivot (6.0, 0, -1.0)  # 2x2
-주차면 4칸 pivot (-3,0,5.2) (-1,0,5.2) (1,0,5.2) (3,0,5.2)
-세단      pivot (-1.0, 0, 5.6)  # 2x4 베이 안, 앞범퍼가 +Z(카메라) 쪽
+본관        (0.0,  0, -3.0)     # 4x3, 정면 +Z
+가판대      (-6.0, 0,  0.0)     # 2x2, 본관 옆 전면(카메라 쪽)
+도로 9칸    (x=-7..9, y=-0.14, z=4.0), rotation.y = 90
+주차면 5칸  (x=-7,-5,-3,-1,1, y=0, z=2.0)
+세단        (-3.0, 0, 2.2)  · SUV (-5.0, 0, 2.2)  · 세단 (1.0, 0, 2.2)
+버스        (3.5,  0, 4.0) rotation.y = 90   # 도로 위 주행
+SUV         (-4.0, 0, 4.0) rotation.y = 90
+소나무      (-8.6, 0, -0.4) · 단풍나무 (8.6, 0, 1.4)
+정자        (6.5,  0, 7.5)  # 2x2
+가로등      (3.0,  0, 1.1)  · 벤치 (-1.4, 0, 0.65)
 ```
-
-### 주차면 방향
-`parking_tile`은 **−Z에서 차가 들어와 +Z(휠스토퍼 반대쪽)** 로 주차하는 형태입니다.
-휠스토퍼(노랑/검정)는 `z = −1.46`(모델 로컬), 흰 주차선은 바닥에서 **0.01 m 위**(`y = 0.004~0.01`).
 
 ---
 
@@ -56,12 +80,12 @@
 
 | 이름 | metallic | roughness | 비고 |
 |---|---|---|---|
-| `M_Surface` | 0.00 | 0.82 | 기본(아스팔트·플라스터·바닥) |
+| `M_Surface` | 0.00 | 0.82 | 기본(아스팔트·플라스터·바닥·차체) |
 | `M_Wood` | 0.00 | 0.72 | 목재 |
-| `M_Metal` | 0.75 | 0.38 | 냄비·휠허브·루프캐리어 |
-| `M_Glass` | 0.15 | 0.12 | 세단 유리·진열장 |
+| `M_Metal` | 0.75 | 0.38 | 휠허브·난간·루프캐리어·에어컨 |
+| `M_Glass` | 0.15 | 0.12 | 차 유리·진열장 |
 | `M_EmissiveWindow` | 0.00 | 0.55 | 창문 (emissive `#ffb45c`, strength **1.15**) |
-| `M_EmissiveWarm` | 0.00 | 0.45 | 알전구·간판등 (emissive `#ffbf72`, strength **3.0**) |
+| `M_EmissiveWarm` | 0.00 | 0.45 | 알전구·간판등·정자 등롱·가로등·버스 행선판 (emissive `#ffbf72`, strength **3.0**) |
 | `M_EmissiveHeadlight` | 0.00 | 0.30 | 전조등 (emissive `#fff3d6`, strength **3.5**) |
 | `M_EmissiveTaillight` | 0.00 | 0.30 | 후미등 (emissive `#ff4b3a`, strength **3.0**) |
 
@@ -119,24 +143,72 @@
 
 | 모델 | Nx × Nz | 아이템 오프셋 (m) |
 |---|---|---|
+| `road_tile` | 1 × 1 | `(0, 0, 0)` (단, `y = −0.14` 로 내려 깔기) |
+| `grass_tile` | 1 × 1 | `(0, 0, 0)` (단, `y = −0.14`) |
 | `parking_tile` | 1 × 2 | `(0, 0, 1.0)` |
 | `snack_stall` | 2 × 2 | `(1.0, 0, 1.0)` |
+| `gazebo` | 2 × 2 | `(1.0, 0, 1.0)` |
 | `reststop_main` | 4 × 3 | `(3.0, 0, 2.0)` |
-| `car_sedan` | — (1타일 미만) | `(0, 0, 0)` — GridMap보다 일반 노드 배치 권장 |
+| `car_sedan` / `car_suv` / `car_bus` / `tree_*` / `props_*` | — | `(0, 0, 0)` — GridMap보다 일반 노드 배치 권장 |
 
-MeshLibrary 만드는 순서: `.glb` 임포트 → MeshLibrary 리소스 생성 → **Add Item from Scene**으로 4종 추가 →
+MeshLibrary 만드는 순서: `.glb` 임포트 → MeshLibrary 리소스 생성 → **Add Item from Scene**으로 추가 →
 각 아이템 name(`reststop_main` 등)과 위 오프셋 입력. MeshLibrary 에디터에서 프리뷰가 바로 보입니다.
 
 ---
 
-## 7. 검증 결과 (`node tools/validate_models.py`)
+## 7. 웹 2D용 스프라이트 · 이음매 타일
+
+| 파일 | 내용 |
+|---|---|
+| `assets/web_sprites/{모델명}.png` | 13종 전부. **투명 배경 RGBA 768×768**, FOV 34 / pitch −40 / yaw −35, 노을 라이팅 동일 |
+| `assets/web_sprites/road_tile_seamless.png` | 512×512, 정투영 탑다운, 2.0 m × 2.0 m, X/Z repeat 시 이음매 없음 |
+| `assets/web_sprites/grass_tile_seamless.png` | 512×512, 위와 동일 |
+| `assets/web_sprites/manifest.json` | 스프라이트별 `px_per_m`, `ground_anchor_px`, `camera_dist_m`, `bbox_m` |
+
+스프라이트는 모델마다 프레임에 꽉 차게 개별 렌더했기 때문에 `px_per_m`이 서로 다릅니다.
+여러 스프라이트를 같은 축척으로 놓으려면 `targetPxPerM / px_per_m` 배율로 그리고,
+`ground_anchor_px`(발바닥 기준 픽셀)를 기준점으로 정렬하세요.
+
+```js
+const s = targetPxPerM / sprite.px_per_m;
+ctx.drawImage(img,
+  x - sprite.ground_anchor_px[0] * s, y - sprite.ground_anchor_px[1] * s,
+  img.width * s, img.height * s);
+```
+
+---
+
+## 8. 게임 수치 — `assets/data/game_data.json`
+
+한 파일에 다음이 들어 있습니다(웹 수치 루프에 그대로 연결).
+
+- `economy` — 하루 길이, 시작 자본, 평판·팁 계수
+- `vehicles.sedan` / `suv` / `bus` — `stop_weight`, `passengers_min/max`, `stay_sec_min/max`,
+  `spend_min/max`, `leave_conditions`(`wait_sec` · `no_parking` · `sold_out`), 모델·스프라이트 경로
+- `facilities` — 본관·가판대·주차면·정자·가로등·벤치의 1레벨 수치와 업그레이드 비용/효과, 유지비
+- `intro` — 초반 4컷 병맛 인트로(컷별 제목·지문·대사)
+- `bubbles` — 손님 말풍선(입장/주문/만족/대기짜증/노을/이탈/떠남)
+- `web_hints` — 타일 높이·스프라이트 축척·이음매 사용법 요약
+
+---
+
+## 9. 검증 결과 (`python3 tools/validate_models.py`)
 
 | 모델 | X | Y | Z | 결과 |
 |---|---|---|---|---|
 | reststop_main | 8.00 | 4.57 | 6.00 | OK |
 | snack_stall | 4.00 | 2.89 | 4.00 | OK |
 | car_sedan | 1.60 | 1.40 | 3.40 | OK |
+| car_suv | 1.75 | 1.55 | 3.70 | OK |
+| car_bus | 2.00 | 2.30 | 5.20 | OK |
 | parking_tile | 2.00 | 0.14 | 4.00 | OK |
+| road_tile | 2.00 | 0.14 | 2.00 | OK |
+| grass_tile | 2.00 | 0.14 | 2.00 | OK |
+| tree_pine | 1.90 | 2.88 | 1.90 | OK |
+| tree_autumn | 1.90 | 3.14 | 1.90 | OK |
+| gazebo | 4.00 | 4.61 | 4.00 | OK |
+| props_streetlamp | 1.41 | 3.32 | 0.87 | OK |
+| props_bench | 1.75 | 0.94 | 0.59 | OK |
 
 검사 항목(전부 통과, 오류 0건):
 - GLB 컨테이너 헤더/청크 길이 일치, `asset.version == 2.0`
@@ -144,16 +216,22 @@ MeshLibrary 만드는 순서: `.glb` 임포트 → MeshLibrary 리소스 생성 
 - 노멀 단위길이(±1e-4), `COLOR_0` ∈ [0,1], **퇴화 삼각형 0개**
 - 와인딩 일관성(면 노멀 vs 기하 노멀 일치율 **99.9% 이상**)
 - 스펙 대비 실측 크기 오차 **≤ 2 mm**, 피벗 규칙(X/Z 중심 0, min Y = 0) 충족
+- 타일 모델(본관·가판대·주차면·정자·도로·잔디)의 발자국이 2.0 m 정수배
+- `game_data.json`이 참조하는 모델·스프라이트 18개 경로 존재, 스프라이트 PNG ≥ 512 px · RGBA
 - `pygltflib` 파싱 성공, `trimesh` 씬 로드 성공(빈 지오메트리 0, NaN 없음)
+  - 두 리더가 **설치되지 않은 환경에서는 SKIP** 으로 표시하고 자체 검사만으로 exit 0 (뮤즈 환경에서도 그대로 통과)
 
-재생성: `python3 tools/build_models.py` → `python3 tools/validate_models.py` → `python3 tools/render_preview.py`
+재생성: `python3 tools/build_models.py` → `python3 tools/validate_models.py` → `python3 tools/render_preview.py` → `python3 tools/render_sprites.py`
 
 ---
 
-## 8. 성능 예산 / 주의점
+## 10. 성능 예산 / 주의점
 
-- 4종 합계 **7,760 삼각형** — 모바일(스냅드래곤 중급)에서 수백 개 배치해도 문제 없는 수준.
+- 13종 합계 **16,928 삼각형** — 모바일(스냅드래곤 중급)에서 수백 개 배치해도 문제 없는 수준.
 - 반투명 없음(`M_Glass`도 불투명) → 정렬 이슈 없음.
-- 알전구는 모델 하나당 18~40개 수준의 작은 구(6×3 세그먼트)라 버텍스 부담이 적습니다.
+- 알전구는 모델 하나당 10~40개 수준의 작은 구(6×3 세그먼트)라 버텍스 부담이 적습니다.
 - 그림자: `DirectionalLight3D` 하나만, `max_distance 45 m` 권장.
-- `reststop_main`은 높이 4.57 m — 3 m 벽보다 지붕이 크게 솟은 형태이므로, 건물 뒤에 다른 오브젝트를 붙일 때 eave 높이(2.7 m)를 기준으로 하세요.
+- `reststop_main` 높이 4.57 m · `gazebo` 4.61 m — 지붕이 큰 랜드마크이므로 뒤에 다른 오브젝트를 붙일 때
+  처마 높이(본관 2.7 m / 정자 2.6 m)를 기준으로 하세요.
+- `car_bus`는 길이 5.2 m라 주차면(1×2 = 2×4 m)에 들어가지 않습니다. 도로(`road_tile`) 위 정차 또는
+  버스 전용 3×2 칸을 따로 두세요.

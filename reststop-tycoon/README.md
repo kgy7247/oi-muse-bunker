@@ -1,16 +1,27 @@
-# 휴게소 타이쿤 — 샘플 3D 에셋 (Godot 4)
+# 휴게소 타이쿤 — 샘플 3D 에셋 (Godot 4 · 웹)
 
-「시골 휴게소 힐링 타이쿤」 샘플 씬용 **로우폴리 복셀풍 미니어처 4종**입니다.
+「시골 휴게소 힐링 타이쿤」 샘플 씬용 **로우폴리 복셀풍 미니어처 13종**입니다.
 아기자기한 블록형 3D, 따뜻한 나무·기와·아스팔트 톤, 노을 조명에 맞춘 알전구/창문 발광을 포함합니다.
+같은 에셋을 웹(2D 스프라이트)에서도 쓸 수 있게 **투명 배경 PNG 스프라이트 + 이음매 없는 바닥 타일**을 같이 넣었습니다.
 
-| 에셋 | 크기 | 타일 | 미리보기 |
+| 에셋 | 크기 (m) | 타일 | 미리보기 |
 |---|---|---|---|
-| `reststop_main.glb` — 휴게소 본관 | 8.00 × 4.57 × 6.00 m | 4 × 3 | ![](previews/reststop_main.png) |
-| `snack_stall.glb` — 간식 가판대 | 4.00 × 2.89 × 4.00 m | 2 × 2 | ![](previews/snack_stall.png) |
-| `car_sedan.glb` — 소형 세단 | 1.60 × 1.40 × 3.40 m | — | ![](previews/car_sedan.png) |
-| `parking_tile.glb` — 주차면 | 2.00 × 0.14 × 4.00 m | 1 × 2 | ![](previews/parking_tile.png) |
+| `reststop_main.glb` — 휴게소 본관 | 8.00 × 4.57 × 6.00 | 4 × 3 | ![](previews/reststop_main.png) |
+| `snack_stall.glb` — 간식 가판대 | 4.00 × 2.89 × 4.00 | 2 × 2 | ![](previews/snack_stall.png) |
+| `car_sedan.glb` — 소형 세단 | 1.60 × 1.40 × 3.40 | — | ![](previews/car_sedan.png) |
+| `car_suv.glb` — SUV | 1.75 × 1.55 × 3.70 | — | ![](previews/car_suv.png) |
+| `car_bus.glb` — 관광버스 | 2.00 × 2.30 × 5.20 | 1 × 2.6 | ![](previews/car_bus.png) |
+| `parking_tile.glb` — 주차면 | 2.00 × 0.14 × 4.00 | 1 × 2 | ![](previews/parking_tile.png) |
+| `road_tile.glb` — 아스팔트 도로 | 2.00 × 0.14 × 2.00 | 1 × 1 | ![](previews/road_tile.png) |
+| `grass_tile.glb` — 잔디 | 2.00 × 0.14 × 2.00 | 1 × 1 | ![](previews/grass_tile.png) |
+| `tree_pine.glb` — 소나무 | 1.90 × 2.88 × 1.90 | 1 × 1 | ![](previews/tree_pine.png) |
+| `tree_autumn.glb` — 단풍나무 | 1.90 × 3.14 × 1.90 | 1 × 1 | ![](previews/tree_autumn.png) |
+| `gazebo.glb` — 전망대 정자 | 4.00 × 4.61 × 4.00 | 2 × 2 | ![](previews/gazebo.png) |
+| `props_streetlamp.glb` — 가로등 | 1.41 × 3.32 × 0.87 | — | ![](previews/props_streetlamp.png) |
+| `props_bench.glb` — 나무 벤치 | 1.75 × 0.94 × 0.59 | — | ![](previews/props_bench.png) |
 
 그리드 배치 검증 장면: `previews/scene_grid_test.png`
+(본관 + 가판대(본관 옆 전면) + 도로 + 주차면 + 버스/SUV/세단 + 나무 + 정자 + 소품 배치)
 
 ## 규격 요약
 
@@ -19,14 +30,34 @@
 - **정면 = +Z** (간판·출입구·카운터가 보이는 쪽), 합의된 카메라 리그(yaw −35°)가 +Z 쪽에서 봅니다
 - **플랫 셰이딩**(면별 노멀) + **COLOR_0 선형 버텍스 컬러** → 색은 메시에 들어 있고 머티리얼은 흰 base
 - 발광: `KHR_materials_emissive_strength` (창문 1.15, 알전구 3.0, 헤드라이트 3.5, 테일라이트 3.0)
+- **바닥 타일 높이**: `road_tile`·`grass_tile`은 두께 0.14 m → `y = −0.14`에 놓으면 표면이 정확히 `y = 0`.
+  `parking_tile`은 얇은 패드(상면 ≈ 0.04)라 `y = 0`에 놓습니다.
 
 ## 폴더
 
 ```
-assets/models/        4종 .glb
+assets/models/        13종 .glb
 assets/godot_spec/    scene_spec.md (규격서) · sunset_lighting.gd (노을 리그) · shadow_blob_decal.png
+assets/web_sprites/   13종 투명 PNG(768px) + road/grass 이음매 타일(512px) + manifest.json
+assets/data/          game_data.json (차량 밸런스 · 시설 수치 · 인트로 4컷 · 말풍선)
 previews/             노을 라이팅 오프스크린 렌더 (z-buffer, 실제 .glb 로드)
-tools/                glb_builder.py · build_models.py · validate_models.py · render_preview.py
+tools/                glb_builder.py · build_models.py · validate_models.py
+                      render_preview.py · render_sprites.py
+```
+
+## 웹에서 쓰기 (2D 스프라이트)
+
+- `assets/web_sprites/{모델명}.png` — **투명 배경 RGBA 768×768**, 고정 카메라 FOV 34 / pitch −40 / yaw −35,
+  프리뷰와 같은 노을 라이팅. 파일명은 `.glb`와 동일합니다(`car_bus.png` 등).
+- `assets/web_sprites/road_tile_seamless.png` · `grass_tile_seamless.png` — **512×512 정사각, 정투영 탑다운**.
+  2.0 m × 2.0 m 를 덮고, X/Z 양방향으로 `repeat` 하면 이음매가 보이지 않습니다.
+- `assets/web_sprites/manifest.json` — 스프라이트별 `px_per_m`(피벗 평면 기준 축척)과
+  `ground_anchor_px`(발바닥 기준 픽셀)가 들어 있어 여러 스프라이트를 같은 축척으로 정렬할 수 있습니다.
+
+```js
+// 예: 같은 축척으로 두 스프라이트 맞추기 (targetPxPerM 기준)
+const s = targetPxPerM / sprite.px_per_m;
+ctx.drawImage(img, x - sprite.ground_anchor_px[0] * s, y - sprite.ground_anchor_px[1] * s, W * s, H * s);
 ```
 
 ## Godot 4에서 쓰기
@@ -36,21 +67,37 @@ tools/                glb_builder.py · build_models.py · validate_models.py ·
    `SunsetSun`, `WorldEnvironment`가 자동으로 만들어집니다 (FOV 34 / pitch −40 / yaw −35 / 노을 #ffb07a)
 3. 모델을 `(2.0 × (i + Nx/2), 0, 2.0 × (j + Nz/2))` 위치에 배치 → 타일 그리드에 정확히 맞습니다
 4. GridMap을 쓴다면 `cell_size = (2,2,2)`, 아이템 오프셋 `((Nx−1), 0, (Nz−1)) × cell/2`
+5. 바닥 타일은 `road_tile`/`grass_tile`을 `y = −0.14`에, `parking_tile`을 `y = 0`에 놓습니다
 
 자세한 수치·검증 결과는 **[assets/godot_spec/scene_spec.md](assets/godot_spec/scene_spec.md)** 참고.
 
 ## 재생성 · 검증
 
 ```bash
-python3 tools/build_models.py      # .glb 생성 (numpy만 필요, glTF 2.0 바이너리 직접 작성)
-python3 tools/validate_models.py   # 자체 파서 + pygltflib + trimesh 3중 검증 → 오류 0건
-python3 tools/render_preview.py    # previews/*.png 재렌더 (z-buffer 소프트웨어 렌더러)
+pip install -r requirements.txt     # numpy, matplotlib, Pillow (pygltflib·trimesh는 선택)
+python3 tools/build_models.py       # .glb 생성 (numpy만 필요, glTF 2.0 바이너리 직접 작성)
+python3 tools/validate_models.py    # 자체 파서 + (있으면) pygltflib·trimesh 검증 → 오류 0건
+python3 tools/render_preview.py     # previews/*.png 재렌더 (z-buffer 소프트웨어 렌더러)
+python3 tools/render_sprites.py     # assets/web_sprites/*.png 재렌더 (투명 PNG + 이음매 타일)
 ```
 
+`validate_models.py`는 **pygltflib / trimesh가 설치되지 않은 환경에서도 exit 0** 입니다.
+그 두 리더는 두 번째 의견일 뿐이라, 없으면 `SKIP`으로 표시하고 자체 glTF 파서·지오메트리 검사·
+스펙 크기·피벗 규칙 검사만으로 판정합니다(`pip install pygltflib trimesh` 하면 삼중 검증).
+추가로 `assets/data/game_data.json`이 참조하는 모델·스프라이트 경로 존재 여부와
+스프라이트 PNG의 512px 이상·RGBA 여부도 같이 검사합니다.
+
 검증 항목: GLB 컨테이너/청크 길이, accessor·인덱스 범위, 단위 노멀, COLOR_0 범위,
-**퇴화 삼각형 0개**, 와인딩 일관성 99.9% 이상, 스펙 대비 크기 오차 ≤ 2 mm, 피벗 규칙, pygltflib·trimesh 로드.
+**퇴화 삼각형 0개**, 와인딩 일관성 99.9% 이상, 스펙 대비 크기 오차 ≤ 2 mm, 피벗 규칙,
+타일 정합, 데이터 참조, (설치 시) pygltflib·trimesh 로드.
 
 ## 성능
 
-4종 합계 **7,760 삼각형 / 22,320 버텍스**, 반투명 없음, 텍스처 없음(버텍스 컬러만).
+13종 합계 **16,928 삼각형 / 50,784 버텍스**, 반투명 없음, 텍스처 없음(버텍스 컬러만).
 알전구는 모두 Emissive 머티리얼이라 실광원 부담이 없습니다.
+
+## 게임 수치
+
+`assets/data/game_data.json` — 차량별(`sedan`/`suv`/`bus`) `stop_weight`, 탑승 인원, 체류 시간,
+객단가, 이탈 조건(`wait_sec`, `no_parking`, `sold_out`), 시설(본관·가판대·주차면·정자·가로등·벤치)
+기본 수치와 업그레이드, 인트로 4컷 대사, 손님 말풍선(입장/주문/만족/대기짜증/노을/이탈)이 한 파일에 들어 있습니다.

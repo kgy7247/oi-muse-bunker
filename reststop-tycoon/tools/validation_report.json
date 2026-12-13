@@ -223,7 +223,510 @@
       },
       "errors": [],
       "warnings": []
+    },
+    "car_bus": {
+      "info": {
+        "generator": "reststop-tycoon glb_builder (hand-written glTF 2.0)",
+        "bytes": 255604,
+        "triangles": 1876,
+        "vertices": 5628,
+        "materials": [
+          "M_EmissiveHeadlight",
+          "M_EmissiveTaillight",
+          "M_EmissiveWarm",
+          "M_EmissiveWindow",
+          "M_Glass",
+          "M_Metal",
+          "M_Surface"
+        ],
+        "meshes": [
+          "car_bus_surface",
+          "car_bus_metal",
+          "car_bus_glass",
+          "car_bus_emissive_window",
+          "car_bus_emissive_warm",
+          "car_bus_emissive_head",
+          "car_bus_emissive_tail"
+        ],
+        "extensionsUsed": [
+          "KHR_materials_emissive_strength"
+        ],
+        "bbox_min": [
+          -1.0,
+          0.0,
+          -2.6
+        ],
+        "bbox_max": [
+          1.0,
+          2.3,
+          2.6
+        ],
+        "extents": [
+          2.0,
+          2.3,
+          5.2
+        ],
+        "pygltflib": "ok",
+        "trimesh": {
+          "geometries": 7,
+          "faces": 1876,
+          "empty_geometries": 0,
+          "bounds_min": [
+            -1.0,
+            0.0,
+            -2.6
+          ],
+          "bounds_max": [
+            1.0,
+            2.3,
+            2.6
+          ],
+          "has_vertex_colors": false
+        }
+      },
+      "errors": [],
+      "warnings": []
+    },
+    "car_suv": {
+      "info": {
+        "generator": "reststop-tycoon glb_builder (hand-written glTF 2.0)",
+        "bytes": 153564,
+        "triangles": 1120,
+        "vertices": 3360,
+        "materials": [
+          "M_EmissiveHeadlight",
+          "M_EmissiveTaillight",
+          "M_Glass",
+          "M_Metal",
+          "M_Surface"
+        ],
+        "meshes": [
+          "car_suv_surface",
+          "car_suv_metal",
+          "car_suv_glass",
+          "car_suv_emissive_head",
+          "car_suv_emissive_tail"
+        ],
+        "extensionsUsed": [
+          "KHR_materials_emissive_strength"
+        ],
+        "bbox_min": [
+          -0.875,
+          0.0,
+          -1.85
+        ],
+        "bbox_max": [
+          0.875,
+          1.55,
+          1.85
+        ],
+        "extents": [
+          1.75,
+          1.55,
+          3.7
+        ],
+        "pygltflib": "ok",
+        "trimesh": {
+          "geometries": 5,
+          "faces": 1120,
+          "empty_geometries": 0,
+          "bounds_min": [
+            -0.875,
+            0.0,
+            -1.85
+          ],
+          "bounds_max": [
+            0.875,
+            1.55,
+            1.85
+          ],
+          "has_vertex_colors": false
+        }
+      },
+      "errors": [],
+      "warnings": []
+    },
+    "tree_pine": {
+      "info": {
+        "generator": "reststop-tycoon glb_builder (hand-written glTF 2.0)",
+        "bytes": 69244,
+        "triangles": 504,
+        "vertices": 1512,
+        "materials": [
+          "M_Surface",
+          "M_Wood"
+        ],
+        "meshes": [
+          "tree_pine_surface",
+          "tree_pine_wood"
+        ],
+        "extensionsUsed": [],
+        "bbox_min": [
+          -0.95,
+          0.0,
+          -0.95
+        ],
+        "bbox_max": [
+          0.95,
+          2.88,
+          0.95
+        ],
+        "extents": [
+          1.9,
+          2.88,
+          1.9
+        ],
+        "pygltflib": "ok",
+        "trimesh": {
+          "geometries": 2,
+          "faces": 504,
+          "empty_geometries": 0,
+          "bounds_min": [
+            -0.95,
+            0.0,
+            -0.95
+          ],
+          "bounds_max": [
+            0.95,
+            2.88,
+            0.95
+          ],
+          "has_vertex_colors": false
+        }
+      },
+      "errors": [],
+      "warnings": []
+    },
+    "tree_autumn": {
+      "info": {
+        "generator": "reststop-tycoon glb_builder (hand-written glTF 2.0)",
+        "bytes": 150044,
+        "triangles": 1116,
+        "vertices": 3348,
+        "materials": [
+          "M_Surface",
+          "M_Wood"
+        ],
+        "meshes": [
+          "tree_autumn_surface",
+          "tree_autumn_wood"
+        ],
+        "extensionsUsed": [],
+        "bbox_min": [
+          -0.95,
+          0.0,
+          -0.95
+        ],
+        "bbox_max": [
+          0.95,
+          3.14,
+          0.95
+        ],
+        "extents": [
+          1.9,
+          3.14,
+          1.9
+        ],
+        "pygltflib": "ok",
+        "trimesh": {
+          "geometries": 2,
+          "faces": 1116,
+          "empty_geometries": 0,
+          "bounds_min": [
+            -0.95,
+            0.0,
+            -0.95
+          ],
+          "bounds_max": [
+            0.95,
+            3.14,
+            0.95
+          ],
+          "has_vertex_colors": false
+        }
+      },
+      "errors": [],
+      "warnings": []
+    },
+    "gazebo": {
+      "info": {
+        "generator": "reststop-tycoon glb_builder (hand-written glTF 2.0)",
+        "bytes": 274572,
+        "triangles": 2044,
+        "vertices": 6132,
+        "materials": [
+          "M_EmissiveWarm",
+          "M_Metal",
+          "M_Surface",
+          "M_Wood"
+        ],
+        "meshes": [
+          "gazebo_surface",
+          "gazebo_wood",
+          "gazebo_metal",
+          "gazebo_emissive_warm"
+        ],
+        "extensionsUsed": [
+          "KHR_materials_emissive_strength"
+        ],
+        "bbox_min": [
+          -2.0,
+          0.0,
+          -2.0
+        ],
+        "bbox_max": [
+          2.0,
+          4.605,
+          2.0
+        ],
+        "extents": [
+          4.0,
+          4.605,
+          4.0
+        ],
+        "pygltflib": "ok",
+        "trimesh": {
+          "geometries": 4,
+          "faces": 2044,
+          "empty_geometries": 0,
+          "bounds_min": [
+            -2.0,
+            0.0,
+            -2.0
+          ],
+          "bounds_max": [
+            2.0,
+            4.605,
+            2.0
+          ],
+          "has_vertex_colors": false
+        }
+      },
+      "errors": [],
+      "warnings": []
+    },
+    "road_tile": {
+      "info": {
+        "generator": "reststop-tycoon glb_builder (hand-written glTF 2.0)",
+        "bytes": 132172,
+        "triangles": 980,
+        "vertices": 2940,
+        "materials": [
+          "M_Metal",
+          "M_Surface"
+        ],
+        "meshes": [
+          "road_tile_surface",
+          "road_tile_metal"
+        ],
+        "extensionsUsed": [],
+        "bbox_min": [
+          -1.0,
+          0.0,
+          -1.0
+        ],
+        "bbox_max": [
+          1.0,
+          0.14,
+          1.0
+        ],
+        "extents": [
+          2.0,
+          0.14,
+          2.0
+        ],
+        "pygltflib": "ok",
+        "trimesh": {
+          "geometries": 2,
+          "faces": 980,
+          "empty_geometries": 0,
+          "bounds_min": [
+            -1.0,
+            0.0,
+            -1.0
+          ],
+          "bounds_max": [
+            1.0,
+            0.14,
+            1.0
+          ],
+          "has_vertex_colors": false
+        }
+      },
+      "errors": [],
+      "warnings": []
+    },
+    "grass_tile": {
+      "info": {
+        "generator": "reststop-tycoon glb_builder (hand-written glTF 2.0)",
+        "bytes": 87436,
+        "triangles": 648,
+        "vertices": 1944,
+        "materials": [
+          "M_Surface"
+        ],
+        "meshes": [
+          "grass_tile_surface"
+        ],
+        "extensionsUsed": [],
+        "bbox_min": [
+          -1.0,
+          0.0,
+          -1.0
+        ],
+        "bbox_max": [
+          1.0,
+          0.14,
+          1.0
+        ],
+        "extents": [
+          2.0,
+          0.14,
+          2.0
+        ],
+        "pygltflib": "ok",
+        "trimesh": {
+          "geometries": 1,
+          "faces": 648,
+          "empty_geometries": 0,
+          "bounds_min": [
+            -1.0,
+            0.0,
+            -1.0
+          ],
+          "bounds_max": [
+            1.0,
+            0.14,
+            1.0
+          ],
+          "has_vertex_colors": false
+        }
+      },
+      "errors": [],
+      "warnings": []
+    },
+    "props_streetlamp": {
+      "info": {
+        "generator": "reststop-tycoon glb_builder (hand-written glTF 2.0)",
+        "bytes": 72836,
+        "triangles": 516,
+        "vertices": 1548,
+        "materials": [
+          "M_EmissiveWarm",
+          "M_Metal",
+          "M_Surface",
+          "M_Wood"
+        ],
+        "meshes": [
+          "props_streetlamp_surface",
+          "props_streetlamp_wood",
+          "props_streetlamp_metal",
+          "props_streetlamp_emissive_warm"
+        ],
+        "extensionsUsed": [
+          "KHR_materials_emissive_strength"
+        ],
+        "bbox_min": [
+          -0.703,
+          0.0,
+          -0.4366
+        ],
+        "bbox_max": [
+          0.703,
+          3.32,
+          0.4366
+        ],
+        "extents": [
+          1.4059,
+          3.32,
+          0.8731
+        ],
+        "pygltflib": "ok",
+        "trimesh": {
+          "geometries": 4,
+          "faces": 516,
+          "empty_geometries": 0,
+          "bounds_min": [
+            -0.703,
+            0.0,
+            -0.4366
+          ],
+          "bounds_max": [
+            0.703,
+            3.32,
+            0.4366
+          ],
+          "has_vertex_colors": false
+        }
+      },
+      "errors": [],
+      "warnings": []
+    },
+    "props_bench": {
+      "info": {
+        "generator": "reststop-tycoon glb_builder (hand-written glTF 2.0)",
+        "bytes": 51612,
+        "triangles": 364,
+        "vertices": 1092,
+        "materials": [
+          "M_Metal",
+          "M_Surface",
+          "M_Wood"
+        ],
+        "meshes": [
+          "props_bench_surface",
+          "props_bench_wood",
+          "props_bench_metal"
+        ],
+        "extensionsUsed": [],
+        "bbox_min": [
+          -0.875,
+          0.0,
+          -0.2951
+        ],
+        "bbox_max": [
+          0.875,
+          0.9421,
+          0.2951
+        ],
+        "extents": [
+          1.75,
+          0.9421,
+          0.5901
+        ],
+        "pygltflib": "ok",
+        "trimesh": {
+          "geometries": 3,
+          "faces": 364,
+          "empty_geometries": 0,
+          "bounds_min": [
+            -0.875,
+            0.0,
+            -0.2951
+          ],
+          "bounds_max": [
+            0.875,
+            0.9421,
+            0.2951
+          ],
+          "has_vertex_colors": false
+        }
+      },
+      "errors": [],
+      "warnings": []
     }
   },
-  "errors": 0
+  "errors": 0,
+  "optional_readers": {
+    "pygltflib": "ok",
+    "trimesh": "ok"
+  },
+  "data_refs": {
+    "info": {
+      "refs": 18,
+      "missing": [],
+      "png_checked": true
+    },
+    "errors": []
+  }
 }

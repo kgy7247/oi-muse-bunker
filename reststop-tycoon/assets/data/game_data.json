@@ -1,0 +1,260 @@
+{
+  "schema": "reststop-tycoon/game_data",
+  "version": "1.0.0",
+  "updated": "2026-12-14",
+  "title": "시골 휴게소 힐링 타이쿤",
+  "note": "1차 배치 기본 수치입니다. 웹 수치 루프에서 그대로 읽어 쓰고, 밸런스는 이 파일만 고쳐서 조정하세요. 모든 시간은 초, 금액은 원(KRW)입니다.",
+  "units": {
+    "time": "sec",
+    "money": "KRW",
+    "tile_m": 2.0
+  },
+  "economy": {
+    "day_length_sec": 300,
+    "starting_cash": 150000,
+    "starting_reputation": 0,
+    "reputation_max": 100,
+    "tip_rate_base": 0.05,
+    "tip_rate_per_reputation": 0.0015,
+    "unhappy_walkout_reputation": -2,
+    "happy_review_reputation": 1
+  },
+  "vehicles": {
+    "sedan": {
+      "display_name": "소형 세단",
+      "model": "assets/models/car_sedan.glb",
+      "sprite": "assets/web_sprites/car_sedan.png",
+      "footprint_m": [1.6, 1.4, 3.4],
+      "stop_weight": 0.55,
+      "passengers_min": 1,
+      "passengers_max": 3,
+      "stay_sec_min": 8,
+      "stay_sec_max": 16,
+      "spend_min": 3000,
+      "spend_max": 8000,
+      "leave_conditions": [
+        { "id": "wait_sec", "condition": "주차 자리를 기다린 시간 > 12초", "effect": "20% 확률로 떠남" },
+        { "id": "no_parking", "condition": "빈 주차면 0칸", "effect": "정차하지 않고 통과 (수입 0)" },
+        { "id": "sold_out", "condition": "가판대·본관 판매 품목 모두 품절", "effect": "즉시 떠남 (불만 +1)" }
+      ],
+      "note": "가장 자주 오는 기본 손님. 혼자 또는 둘이 와서 커피·과자만 사 가는 짧은 체류."
+    },
+    "suv": {
+      "display_name": "SUV",
+      "model": "assets/models/car_suv.glb",
+      "sprite": "assets/web_sprites/car_suv.png",
+      "footprint_m": [1.75, 1.55, 3.7],
+      "stop_weight": 0.30,
+      "passengers_min": 2,
+      "passengers_max": 4,
+      "stay_sec_min": 12,
+      "stay_sec_max": 22,
+      "spend_min": 6000,
+      "spend_max": 15000,
+      "leave_conditions": [
+        { "id": "wait_sec", "condition": "주차 자리를 기다린 시간 > 15초", "effect": "35% 확률로 떠남" },
+        { "id": "no_parking", "condition": "빈 주차면 0칸", "effect": "정차하지 않고 통과 (수입 0)" },
+        { "id": "sold_out", "condition": "본관 식사 메뉴 품절", "effect": "가판대만 이용하고 떠남 (객단가 40%)" }
+      ],
+      "note": "가족 단위. 본관 식사 비중이 높고 화장실·정자 이용 시간이 길어 매출이 크다."
+    },
+    "bus": {
+      "display_name": "관광버스",
+      "model": "assets/models/car_bus.glb",
+      "sprite": "assets/web_sprites/car_bus.png",
+      "footprint_m": [2.0, 2.3, 5.2],
+      "stop_weight": 0.15,
+      "passengers_min": 12,
+      "passengers_max": 30,
+      "stay_sec_min": 25,
+      "stay_sec_max": 45,
+      "spend_min": 25000,
+      "spend_max": 60000,
+      "leave_conditions": [
+        { "id": "wait_sec", "condition": "버스 전용 정차 공간이 없어 대기 > 10초", "effect": "즉시 통과 (수입 0)" },
+        { "id": "no_parking", "condition": "도로변 정차 공간 없음", "effect": "정차하지 않고 통과" },
+        { "id": "sold_out", "condition": "가판대 품절", "effect": "40% 확률로 조기 출발" }
+      ],
+      "note": "한 번에 큰 매출을 만드는 이벤트성 손님. 도로(road_tile) 옆 정차 공간과 가판대 처리량이 핵심."
+    }
+  },
+  "facilities": {
+    "main_hall": {
+      "display_name": "휴게소 본관",
+      "model": "assets/models/reststop_main.glb",
+      "sprite": "assets/web_sprites/reststop_main.png",
+      "footprint_tiles": [4, 3],
+      "level_1": {
+        "seats": 12,
+        "serve_sec_per_customer": 6,
+        "menu_price_min": 4000,
+        "menu_price_max": 9000,
+        "upkeep_per_day": 20000
+      },
+      "upgrades": [
+        { "level": 2, "cost": 180000, "effect": "좌석 +6, 응대 시간 -1초" },
+        { "level": 3, "cost": 420000, "effect": "좌석 +8, 메뉴 단가 +15%, 응대 시간 -1초" }
+      ]
+    },
+    "snack_stall": {
+      "display_name": "간식 가판대",
+      "model": "assets/models/snack_stall.glb",
+      "sprite": "assets/web_sprites/snack_stall.png",
+      "footprint_tiles": [2, 2],
+      "level_1": {
+        "serve_sec_per_customer": 3,
+        "menu_price_min": 1500,
+        "menu_price_max": 4000,
+        "stock_per_day": 40,
+        "upkeep_per_day": 8000
+      },
+      "upgrades": [
+        { "level": 2, "cost": 90000, "effect": "재고 +20, 응대 시간 -0.5초" },
+        { "level": 3, "cost": 210000, "effect": "재고 +30, 메뉴 단가 +10%" }
+      ]
+    },
+    "parking": {
+      "display_name": "주차면",
+      "model": "assets/models/parking_tile.glb",
+      "sprite": "assets/web_sprites/parking_tile.png",
+      "footprint_tiles": [1, 2],
+      "level_1": {
+        "bays": 5,
+        "parking_fee_per_visit": 1000,
+        "build_cost_per_bay": 25000
+      },
+      "note": "bay 수가 stop_weight 를 그대로 받아주는 상한입니다. 부족하면 no_parking 이탈이 생깁니다."
+    },
+    "gazebo": {
+      "display_name": "전망대 정자",
+      "model": "assets/models/gazebo.glb",
+      "sprite": "assets/web_sprites/gazebo.png",
+      "footprint_tiles": [2, 2],
+      "level_1": {
+        "build_cost": 160000,
+        "mood_bonus": 0.12,
+        "stay_sec_bonus": 4,
+        "tip_bonus": 0.03,
+        "upkeep_per_day": 4000
+      },
+      "note": "지으면 손님이 노을을 보러 더 머물고 팁·평판이 오릅니다. 처음엔 선택 사항, 3일차 이후 권장."
+    },
+    "streetlamp": {
+      "display_name": "가로등",
+      "model": "assets/models/props_streetlamp.glb",
+      "sprite": "assets/web_sprites/props_streetlamp.png",
+      "level_1": { "build_cost": 18000, "evening_traffic_bonus": 0.05 },
+      "note": "저녁 시간대 정차 확률을 올립니다. 2~3개만 놓아도 체감이 큽니다."
+    },
+    "bench": {
+      "display_name": "나무 벤치",
+      "model": "assets/models/props_bench.glb",
+      "sprite": "assets/web_sprites/props_bench.png",
+      "level_1": { "build_cost": 9000, "mood_bonus": 0.02 },
+      "note": "싸고 효과는 작지만 조경 점수를 채워 평판 상승을 돕습니다."
+    }
+  },
+  "intro": {
+    "title": "1일차 — 퇴사 이튿날",
+    "style": "병맛 4컷, 굵은 외곽선 + 노을 배경, 대사는 짧게",
+    "cuts": [
+      {
+        "id": 1,
+        "title": "퇴사 이튿날",
+        "panel": "새벽 5시, 삐뚤빼뚤한 이삿짐 트럭이 비포장길을 덜컹거리며 올라온다. 트럭 위에 얹힌 냄비 하나.",
+        "lines": [
+          { "speaker": "주인공", "text": "회사는 때려쳤고… 통장은 때려졌고." },
+          { "speaker": "기사", "text": "휴게소 도착이요. 근데 여기 불 켜진 데가 한 군데도 없는데요?" }
+        ]
+      },
+      {
+        "id": 2,
+        "title": "첫 손님은 관광버스",
+        "panel": "먼지 쌓인 본관 앞, 우렁찬 경적과 함께 관광버스가 비스듬히 정차한다. 창문마다 얼굴이 붙어 있다.",
+        "lines": [
+          { "speaker": "주인공", "text": "손님… 이렇게 많이?" },
+          { "speaker": "버스기사", "text": "화장실 10분! 대신 국밥은 꼭 먹고 갑니다." },
+          { "speaker": "주인공", "text": "(냄비를 움켜쥐며) 지금… 끓이면 되죠?" }
+        ]
+      },
+      {
+        "id": 3,
+        "title": "국밥 한 그릇의 기적",
+        "panel": "김이 모락모락 피어오르는 솥. 줄 선 손님들, 그 사이로 고양이 한 마리가 발치에 앉아 있다.",
+        "lines": [
+          { "speaker": "손님", "text": "어머, 여기 원래 이렇게 맛있었어?" },
+          { "speaker": "주인공", "text": "아뇨, 오늘이 처음입니다." },
+          { "speaker": "고양이", "text": "야옹." }
+        ]
+      },
+      {
+        "id": 4,
+        "title": "노을이 내려앉는 휴게소",
+        "panel": "주황빛 하늘, 처마에 걸린 알전구가 하나둘 켜진다. 멀리 도로 위로 버스가 떠나고, 주인공이 간판을 닦는다.",
+        "lines": [
+          { "speaker": "주인공", "text": "오늘 매출… 이만큼이면 내일은 냄비 하나 더 사도 되겠는데?" },
+          { "speaker": "해설", "text": "이렇게 시골 휴게소의 첫날이 저물었다." }
+        ]
+      }
+    ]
+  },
+  "bubbles": {
+    "enter": [
+      "여기 휴게소 맞아?",
+      "화장실 어디예요?",
+      "잠깐만 쉬다 갈게요",
+      "냄새가… 좋은데?",
+      "여기 뷰 좋네!",
+      "주차해도 돼요?"
+    ],
+    "order": [
+      "국밥 하나요!",
+      "커피 두 잔이요",
+      "붕어빵 있어요?",
+      "제일 맛있는 걸로 주세요",
+      "아이스크림 하나!",
+      "따뜻한 거 뭐 있어요?"
+    ],
+    "happy": [
+      "국물이 진짜 끝내줘요",
+      "여기 다시 와야겠다",
+      "노을 보면서 먹으니 최고네",
+      "사장님 손맛 뭐예요?",
+      "가격도 착하네",
+      "별 다섯 개!"
+    ],
+    "impatient": [
+      "아직이요?",
+      "버스 출발한다고요!",
+      "줄 너무 길어…",
+      "자리 없어?",
+      "다음에 올게요",
+      "10분째 기다리는 중"
+    ],
+    "sunset": [
+      "하늘 미쳤다…",
+      "여기서 사진 한 장만",
+      "노을 볼 수 있는 자리 있어요?",
+      "정자 앉으면 더 좋겠다",
+      "해 질 때 오길 잘했네"
+    ],
+    "leave": [
+      "잘 먹었습니다",
+      "또 올게요",
+      "다음엔 국밥 두 그릇",
+      "딱 10분이네, 출발!",
+      "세상에, 버스가 기다리네"
+    ],
+    "walkout": [
+      "아 저 안 기다려요",
+      "여기 줄이 뭐 이래서",
+      "다른 데 가야겠다"
+    ]
+  },
+  "web_hints": {
+    "tile_placement": "road_tile / grass_tile 은 높이 0.14 m 이므로 y = -0.14 에 놓으면 표면이 정확히 y = 0 입니다. parking_tile 은 얇은 패드(상면 y ≈ 0.04)라 y = 0 에 놓습니다.",
+    "grid": "1타일 = 2.0 m. 1×1 배치가 기본이고, 본관(4×3)·가판대(2×2)·정자(2×2)·주차면(1×2)은 footprint_tiles 만큼 차지합니다.",
+    "sprite_scale": "assets/web_sprites/manifest.json 의 px_per_m 값을 쓰면 스프라이트를 같은 축척으로 맞출 수 있고, ground_anchor_px 가 그 모델의 발바닥 기준 픽셀입니다.",
+    "seamless": "assets/web_sprites/road_tile_seamless.png / grass_tile_seamless.png 는 정사각 512px 텍스처로 2.0 m × 2.0 m 를 덮습니다. repeat 로 바둑판처럼 깔면 이음매가 보이지 않습니다."
+  }
+}

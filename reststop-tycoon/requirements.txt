@@ -1,0 +1,17 @@
+# 휴게소 타이쿤 — 샘플 에셋 파이프라인 (Python 3.10+)
+#
+#   pip install -r requirements.txt
+#
+# 필수: 모델 생성(tools/build_models.py)과 프리뷰/스프라이트 렌더에 필요
+numpy>=1.24
+matplotlib>=3.7        # tools/render_preview.py, tools/render_sprites.py (오프스크린 렌더 출력)
+Pillow>=10.0           # 스프라이트 PNG 알파/크기 검사 (assets/web_sprites/)
+#
+# 선택: tools/validate_models.py 의 외부 리더 2종.
+# 설치되어 있으면 자체 glTF 파서 + pygltflib + trimesh 3중 검증을 하고,
+# 설치되어 있지 않으면 그 두 검사만 SKIP 으로 표시한 뒤 자체 검증 결과로 exit 0 을 냅니다.
+#   pip install pygltflib trimesh
+#
+# 아래 두 줄의 주석을 풀고 `pip install -r requirements.txt` 해도 됩니다.
+# pygltflib>=1.16
+# trimesh>=4.0

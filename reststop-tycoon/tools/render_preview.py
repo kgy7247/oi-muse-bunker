@@ -172,7 +172,10 @@ def render(instances, out_path, target, dist, size=(1440, 1080), yaw=-35.0, pitc
     # ---- optional ground plane ----
     if ground is not None:
         x0, x1, z0, z1 = ground
-        quad = np.array([[x0, 0, z0], [x1, 0, z0], [x1, 0, z1], [x0, 0, z1]], dtype=np.float64)
+        # the backdrop plane sits a few cm below y=0, so ground tiles whose top face
+        # is exactly y=0 win the depth test instead of z-fighting with it
+        gy = -0.05
+        quad = np.array([[x0, gy, z0], [x1, gy, z0], [x1, gy, z1], [x0, gy, z1]], dtype=np.float64)
         gcol = srgb_to_linear([0.50, 0.57, 0.32]) * (SKY_COL * 0.85 + SUN_COL * 0.62)
         gtri = np.stack([[quad[0], quad[1], quad[2]], [quad[0], quad[2], quad[3]]])
         grel = gtri - eye
@@ -247,35 +250,69 @@ def _fill(img, depth, X, Y, Z, color, W, H, emissive=0.0, emiss_buf=None):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    m_main = load_model("reststop_main")
-    m_stall = load_model("snack_stall")
-    m_car = load_model("car_sedan")
-    m_tile = load_model("parking_tile")
+    m = {n: load_model(n) for n in (
+        "reststop_main", "snack_stall", "car_sedan", "parking_tile",
+        "car_bus", "car_suv", "tree_pine", "tree_autumn", "gazebo",
+        "road_tile", "grass_tile", "props_streetlamp", "props_bench")}
 
     jobs = [
-        ("reststop_main.png", [(m_main, (0, 0, 0), 0)], (0, 1.95, 0), 19.0, (1440, 1080),
-         -35, -40, "reststop_main   8.0 x 6.0 m (4x3 tiles)", (-7, 7, -6, 6)),
-        ("reststop_main_front.png", [(m_main, (0, 0, 0), 0)], (0, 1.9, 0), 16.5, (1440, 1080),
+        ("reststop_main.png", [(m["reststop_main"], (0, 0, 0), 0)], (0, 1.95, 0), 19.0, (1440, 1080),
+         -35, -40, "reststop_main   8.00 x 4.57 x 6.00 m (4x3 tiles)", (-7, 7, -6, 6)),
+        ("reststop_main_front.png", [(m["reststop_main"], (0, 0, 0), 0)], (0, 1.9, 0), 16.5, (1440, 1080),
          -4, -13, "reststop_main   front (+Z) elevation", (-7, 7, -6, 6)),
-        ("snack_stall.png", [(m_stall, (0, 0, 0), 0)], (0, 1.15, 0.2), 10.4, (1200, 900),
-         -35, -40, "snack_stall   4.0 x 4.0 m (2x2 tiles)", (-4, 4, -4, 4)),
-        ("car_sedan.png", [(m_car, (0, 0, 0), 0)], (0, 0.62, 0), 6.2, (1200, 900),
-         -35, -40, "car_sedan   1.6 x 1.4 x 3.4 m", (-3, 3, -3, 3)),
-        ("parking_tile.png", [(m_tile, (0, 0, 0), 0)], (0, 0, 0), 7.5, (1000, 1000),
-         -35, -40, "parking_tile   2.0 x 4.0 m (1x2 tiles)", (-3, 3, -4, 4)),
+        ("snack_stall.png", [(m["snack_stall"], (0, 0, 0), 0)], (0, 1.15, 0.2), 10.4, (1200, 900),
+         -35, -40, "snack_stall   4.00 x 2.89 x 4.00 m (2x2 tiles)", (-4, 4, -4, 4)),
+        ("car_sedan.png", [(m["car_sedan"], (0, 0, 0), 0)], (0, 0.62, 0), 6.2, (1200, 900),
+         -35, -40, "car_sedan   1.60 x 1.40 x 3.40 m", (-3, 3, -3, 3)),
+        ("parking_tile.png", [(m["parking_tile"], (0, 0, 0), 0)], (0, 0, 0), 7.5, (1000, 1000),
+         -35, -40, "parking_tile   2.00 x 0.14 x 4.00 m (1x2 tiles)", (-3, 3, -4, 4)),
+        # --- batch 1 expansion -------------------------------------------
+        ("car_bus.png", [(m["car_bus"], (0, 0, 0), 0)], (0, 1.05, 0), 11.5, (1400, 950),
+         -35, -40, "car_bus   2.00 x 2.30 x 5.20 m", (-6, 6, -6, 6)),
+        ("car_suv.png", [(m["car_suv"], (0, 0, 0), 0)], (0, 0.72, 0), 8.4, (1200, 900),
+         -35, -40, "car_suv   1.75 x 1.55 x 3.70 m", (-4, 4, -4, 4)),
+        ("tree_pine.png", [(m["tree_pine"], (0, 0, 0), 0)], (0, 1.45, 0), 9.2, (1000, 1100),
+         -35, -40, "tree_pine   1.90 x 2.88 x 1.90 m (fits 1 tile)", (-4, 4, -4, 4)),
+        ("tree_autumn.png", [(m["tree_autumn"], (0, 0, 0), 0)], (0, 1.45, 0), 9.2, (1000, 1100),
+         -35, -40, "tree_autumn   1.90 x 3.14 x 1.90 m (fits 1 tile)", (-4, 4, -4, 4)),
+        ("gazebo.png", [(m["gazebo"], (0, 0, 0), 0)], (0, 1.70, 0), 15.5, (1300, 1050),
+         -35, -40, "gazebo   4.00 x 4.61 x 4.00 m (2x2 tiles)", (-6, 6, -6, 6)),
+        ("road_tile.png", [(m["road_tile"], (0, 0, 0), 0)], (0, 0, 0), 7.0, (1000, 1000),
+         -35, -40, "road_tile   2.00 x 0.14 x 2.00 m (1 tile)", (-3, 3, -3, 3)),
+        ("grass_tile.png", [(m["grass_tile"], (0, 0, 0), 0)], (0, 0, 0), 7.0, (1000, 1000),
+         -35, -40, "grass_tile   2.00 x 0.14 x 2.00 m (1 tile)", (-3, 3, -3, 3)),
+        ("props_streetlamp.png", [(m["props_streetlamp"], (0, 0, 0), 0)], (0, 1.55, 0), 9.0, (900, 1100),
+         -35, -40, "props_streetlamp   1.41 x 3.32 x 0.87 m", (-3, 3, -3, 3)),
+        ("props_bench.png", [(m["props_bench"], (0, 0, 0), 0)], (0, 0.42, 0), 5.4, (1100, 800),
+         -35, -40, "props_bench   1.75 x 0.94 x 0.59 m", (-3, 3, -3, 3)),
     ]
     for name, inst, target, dist, size, yw, pt, title, ground in jobs:
         p = render(inst, os.path.join(OUT, name), np.array(target, dtype=float), dist, size=size,
                    yaw=yw, pitch=pt, title=title, ground=ground)
         print(p)
 
-    # composed grid test (1 tile = 2.0 m)
-    inst = [(m_tile, (x, 0, 5.2), 0) for x in (-3.0, -1.0, 1.0, 3.0)]
-    inst.append((m_main, (0, 0, 0.4), 0))
-    inst.append((m_stall, (6.0, 0, -1.0), 0))
-    inst.append((m_car, (-1.0, 0, 5.6), 0))
-    p = render(inst, os.path.join(OUT, "scene_grid_test.png"), np.array([1.4, 1.1, 3.2]), 27.0,
-               size=(1500, 1000), yaw=-35, pitch=-40, ground=(-9, 13, -7, 12),
+    # ---- composed diorama (1 tile = 2.0 m, every model on its floor pivot) ----
+    # ground tiles are sunk by their own height so their top faces land on y = 0:
+    #   road_tile / grass_tile (0.14 tall) -> y = -0.14   |   parking_tile (pad, top 0.04) -> y = 0
+    inst = [(m["road_tile"], (x, -0.14, 4.0), 90) for x in range(-7, 10, 2)]   # lane dashes run along X
+    inst += [(m["grass_tile"], (x, -0.14, z), 0)
+             for (x, z) in ((6, 0), (8, 0), (6, 2), (8, 2),
+                            (4, 6), (6, 6), (8, 6), (4, 8), (6, 8), (8, 8), (2, 0))]
+    inst += [(m["parking_tile"], (x, 0, 2.0), 0) for x in (-7.0, -5.0, -3.0, -1.0, 1.0)]
+    inst.append((m["reststop_main"], (0, 0, -3.0), 0))
+    inst.append((m["snack_stall"], (-6.0, 0, 0.0), 0))          # beside the main hall, on the front side
+    inst.append((m["gazebo"], (6.5, 0, 7.5), 0))
+    inst.append((m["car_suv"], (-5.0, 0, 2.2), 0))
+    inst.append((m["car_sedan"], (-3.0, 0, 2.2), 0))
+    inst.append((m["car_sedan"], (1.0, 0, 2.2), 0))
+    inst.append((m["car_bus"], (3.5, 0, 4.0), 90))               # driving on the road, along +X
+    inst.append((m["car_suv"], (-4.0, 0, 4.0), 90))
+    inst.append((m["tree_pine"], (-8.6, 0, -0.4), 0))
+    inst.append((m["tree_autumn"], (8.6, 0, 1.4), 0))
+    inst.append((m["props_streetlamp"], (3.0, 0, 1.1), 0))
+    inst.append((m["props_bench"], (-1.4, 0, 0.65), 0))
+    p = render(inst, os.path.join(OUT, "scene_grid_test.png"), np.array([1.8, 1.15, 2.2]), 30.0,
+               size=(1600, 1050), yaw=-35, pitch=-40, ground=(-15, 15, -8, 14),
                title="Grid test — 1 tile = 2.0 m, every model placed by its floor-centre pivot")
     print(p)
 

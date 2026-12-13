@@ -2,11 +2,18 @@
 
 Three separate readers are used so a file has to be genuinely valid glTF 2.0, not
 just bytes we happen to like:
-  1. raw container + JSON accessor audit (hand-written)
-  2. pygltflib (strict glTF parser)
-  3. trimesh scene load (geometry level: finite bounds, faces, degenerate tris)
+  1. raw container + JSON accessor audit (hand-written) -- always runs
+  2. pygltflib (strict glTF parser) -- optional, SKIP when not installed
+  3. trimesh scene load (geometry level: finite bounds, faces, degenerate tris) -- optional, SKIP
+
+The two external readers are a second opinion, not a requirement: if they are not
+installed (`pip install -r requirements.txt` installs them) the model is still
+checked by the built-in glTF binary parser, accessor/geometry audit, spec sizes and
+pivot rules, and the run exits 0. Missing optional readers are reported as SKIP and
+never as an error.
 
 Run: python3 tools/validate_models.py  -> writes tools/validation_report.json
+Exit code: 0 when there is no error (skips allowed), 1 otherwise.
 """
 from __future__ import annotations
 
@@ -17,6 +24,25 @@ import sys
 
 import numpy as np
 
+# --- optional external readers -------------------------------------------
+try:  # glTF reference implementation
+    from pygltflib import GLTF2 as _GLTF2
+    HAVE_PYGLTFLIB = True
+    PYGLTFLIB_WHY = "ok"
+except Exception as _exc:  # ImportError (and any broken install) -> SKIP
+    _GLTF2 = None
+    HAVE_PYGLTFLIB = False
+    PYGLTFLIB_WHY = f"SKIP - pygltflib not available ({type(_exc).__name__})"
+
+try:  # geometry reader
+    import trimesh as _trimesh
+    HAVE_TRIMESH = True
+    TRIMESH_WHY = "ok"
+except Exception as _exc:
+    _trimesh = None
+    HAVE_TRIMESH = False
+    TRIMESH_WHY = f"SKIP - trimesh not available ({type(_exc).__name__})"
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 SPEC = {
@@ -25,8 +51,21 @@ SPEC = {
     "snack_stall": (4.0, None, 4.0),
     "car_sedan": (1.6, 1.4, 3.4),
     "parking_tile": (2.0, None, 4.0),
+    # --- batch 1 expansion -------------------------------------------------
+    "car_bus": (2.0, 2.3, 5.2),
+    "car_suv": (1.75, 1.55, 3.7),
+    "tree_pine": (1.9, None, 1.9),
+    "tree_autumn": (1.9, None, 1.9),
+    "gazebo": (4.0, None, 4.0),
+    "road_tile": (2.0, 0.14, 2.0),
+    "grass_tile": (2.0, 0.14, 2.0),
+    "props_streetlamp": (None, None, None),   # free size: only positive extents + pivot
+    "props_bench": (None, None, None),
 }
 TOL = 0.002  # 2 mm
+
+# footprints that must land on the 2.0 m tile grid
+TILE_MODELS = ("reststop_main", "snack_stall", "parking_tile", "gazebo", "road_tile", "grass_tile")
 
 
 def read_glb(path: str):
@@ -128,6 +167,8 @@ def audit(name, path, expected):
     allpos = np.concatenate(pos_accessors)
     mn, mx = allpos.min(axis=0), allpos.max(axis=0)
     ext = mx - mn
+    if (ext <= 0).any():
+        errors.append(f"degenerate bbox extents {np.round(ext, 4)}")
     info["bbox_min"] = [round(float(v), 4) for v in mn]
     info["bbox_max"] = [round(float(v), 4) for v in mx]
     info["extents"] = [round(float(v), 4) for v in ext]
@@ -144,64 +185,113 @@ def audit(name, path, expected):
     if abs(mn[1]) > TOL:
         errors.append(f"min Y {mn[1]:.4f} != 0 (floor pivot rule)")
     # tile alignment on the 2 m grid for the footprints
-    if name in ("reststop_main", "snack_stall", "parking_tile"):
+    if name in TILE_MODELS:
         if abs(ext[0] / 2.0 - round(ext[0] / 2.0)) > 1e-6 or abs(ext[2] / 2.0 - round(ext[2] / 2.0)) > 1e-6:
             errors.append("footprint is not a whole number of 2.0 m tiles")
 
-    # -- pygltflib -------------------------------------------------------
-    try:
-        from pygltflib import GLTF2
-        g2 = GLTF2().load(path)
-        assert len(g2.meshes) == len(gltf["meshes"])
-        assert len(g2.accessors) == len(gltf["accessors"])
-        assert g2.buffers[0].byteLength <= len(binbuf)
-        for a in g2.accessors:
-            assert a.count and a.count > 0
-        info["pygltflib"] = "ok"
-    except Exception as exc:  # pragma: no cover
-        errors.append(f"pygltflib load failed: {exc}")
-        info["pygltflib"] = "fail"
+    # -- pygltflib (optional second reader) ------------------------------
+    if not HAVE_PYGLTFLIB:
+        info["pygltflib"] = PYGLTFLIB_WHY
+        info["pygltflib_skipped"] = True
+    else:
+        try:
+            g2 = _GLTF2().load(path)
+            assert len(g2.meshes) == len(gltf["meshes"])
+            assert len(g2.accessors) == len(gltf["accessors"])
+            assert g2.buffers[0].byteLength <= len(binbuf)
+            for a in g2.accessors:
+                assert a.count and a.count > 0
+            info["pygltflib"] = "ok"
+        except Exception as exc:  # a real parse failure stays an error
+            errors.append(f"pygltflib load failed: {exc}")
+            info["pygltflib"] = "fail"
 
-    # -- trimesh ---------------------------------------------------------
-    try:
-        import trimesh
-        scene = trimesh.load(path, force="scene")
-        geoms = list(scene.geometry.values())
-        if not geoms:
-            errors.append("trimesh: no geometry loaded")
-        bad = 0
-        for g in geoms:
-            if len(g.faces) == 0:
-                bad += 1
-            if not np.isfinite(g.bounds).all():
-                errors.append(f"trimesh: non-finite bounds in {g.name}")
-            if not np.isfinite(g.vertices).all():
-                errors.append(f"trimesh: NaN vertices in {g.name}")
-        info["trimesh"] = {
-            "geometries": len(geoms),
-            "faces": int(sum(len(g.faces) for g in geoms)),
-            "empty_geometries": bad,
-            "bounds_min": [round(float(v), 4) for v in scene.bounds[0]],
-            "bounds_max": [round(float(v), 4) for v in scene.bounds[1]],
-            "has_vertex_colors": bool(all(
-                g.visual.kind == "vertex" or (hasattr(g.visual, "vertex_colors") and g.visual.vertex_colors is not None)
-                for g in geoms)) if geoms else False,
-        }
-        tb_ext = scene.bounds[1] - scene.bounds[0]
-        if np.max(np.abs(tb_ext - ext)) > TOL:
-            errors.append(f"trimesh extents {np.round(tb_ext,4)} != raw extents {np.round(ext,4)}")
-        if bad:
-            errors.append(f"trimesh: {bad} empty geometries")
-    except Exception as exc:  # pragma: no cover
-        errors.append(f"trimesh load failed: {exc}")
-        info["trimesh"] = "fail"
+    # -- trimesh (optional third reader) ---------------------------------
+    if not HAVE_TRIMESH:
+        info["trimesh"] = TRIMESH_WHY
+        info["trimesh_skipped"] = True
+    else:
+        try:
+            scene = _trimesh.load(path, force="scene")
+            geoms = list(scene.geometry.values())
+            if not geoms:
+                errors.append("trimesh: no geometry loaded")
+            bad = 0
+            for g in geoms:
+                if len(g.faces) == 0:
+                    bad += 1
+                if not np.isfinite(g.bounds).all():
+                    errors.append(f"trimesh: non-finite bounds in {g.name}")
+                if not np.isfinite(g.vertices).all():
+                    errors.append(f"trimesh: NaN vertices in {g.name}")
+            info["trimesh"] = {
+                "geometries": len(geoms),
+                "faces": int(sum(len(g.faces) for g in geoms)),
+                "empty_geometries": bad,
+                "bounds_min": [round(float(v), 4) for v in scene.bounds[0]],
+                "bounds_max": [round(float(v), 4) for v in scene.bounds[1]],
+                "has_vertex_colors": bool(all(
+                    g.visual.kind == "vertex" or (hasattr(g.visual, "vertex_colors") and g.visual.vertex_colors is not None)
+                    for g in geoms)) if geoms else False,
+            }
+            tb_ext = scene.bounds[1] - scene.bounds[0]
+            if np.max(np.abs(tb_ext - ext)) > TOL:
+                errors.append(f"trimesh extents {np.round(tb_ext,4)} != raw extents {np.round(ext,4)}")
+            if bad:
+                errors.append(f"trimesh: {bad} empty geometries")
+        except Exception as exc:  # pragma: no cover
+            errors.append(f"trimesh load failed: {exc}")
+            info["trimesh"] = "fail"
 
     return errors, warnings, info
 
 
+def audit_data_refs():
+    """Every model/sprite path referenced from assets/data/game_data.json must exist,
+    and every web sprite must be an RGBA PNG of at least 512 px on both sides."""
+    errors, info = [], {}
+    data_path = os.path.join(ROOT, "assets", "data", "game_data.json")
+    if not os.path.exists(data_path):
+        return errors, {"game_data": "absent"}
+    with open(data_path) as fh:
+        data = json.load(fh)
+    refs = []
+    for group in ("vehicles", "facilities"):
+        for key, entry in data.get(group, {}).items():
+            for field in ("model", "sprite"):
+                if field in entry:
+                    refs.append((f"{group}.{key}.{field}", entry[field]))
+    missing = [p for _, p in refs if not os.path.exists(os.path.join(ROOT, p))]
+    for name, rel in refs:
+        if not os.path.exists(os.path.join(ROOT, rel)):
+            errors.append(f"game_data: {name} -> {rel} not found")
+    info["refs"] = len(refs)
+    info["missing"] = missing
+
+    try:
+        from PIL import Image
+        bad = []
+        for rel in sorted({p for _, p in refs if p.endswith(".png")}):
+            full = os.path.join(ROOT, rel)
+            if not os.path.exists(full):
+                continue
+            with Image.open(full) as im:
+                if im.size[0] < 512 or im.size[1] < 512:
+                    bad.append(f"{rel} is {im.size[0]}x{im.size[1]} (< 512)")
+                if im.mode != "RGBA":
+                    bad.append(f"{rel} mode {im.mode} (needs RGBA)")
+        info["png_checked"] = True
+        errors.extend(f"sprite: {b}" for b in bad)
+    except Exception as exc:  # Pillow not installed -> reported, not an error
+        info["png_checked"] = f"SKIP - {type(exc).__name__}"
+    return errors, info
+
+
 def main():
     models_dir = os.path.join(ROOT, "assets", "models")
-    report = {"models": {}, "errors": 0}
+    report = {"models": {}, "errors": 0, "optional_readers": {
+        "pygltflib": PYGLTFLIB_WHY, "trimesh": TRIMESH_WHY}}
+    print(f"optional readers: pygltflib={PYGLTFLIB_WHY} | trimesh={TRIMESH_WHY}")
     print(f"{'model':16s} {'tris':>5s} {'verts':>6s} {'X':>5s} {'Y':>5s} {'Z':>5s}  status")
     for name, expected in SPEC.items():
         path = os.path.join(models_dir, f"{name}.glb")
@@ -218,9 +308,19 @@ def main():
               f"{e[0]:5.2f} {e[1]:5.2f} {e[2]:5.2f}  {status}")
         for err in errors:
             print(f"    !! {err}")
+    data_errors, data_info = audit_data_refs()
+    report["data_refs"] = {"info": data_info, "errors": data_errors}
+    report["errors"] += len(data_errors)
+    print(f"data refs: {data_info.get('refs', 0)} referenced files, "
+          f"png check {data_info.get('png_checked')}, {len(data_errors)} problem(s)")
+    for err in data_errors:
+        print(f"    !! {err}")
+
     with open(os.path.join(ROOT, "tools", "validation_report.json"), "w") as fh:
         json.dump(report, fh, indent=2)
-    print(f"\ntotal errors: {report['errors']}  (report: tools/validation_report.json)")
+    skipped = [k for k, v in report["optional_readers"].items() if v.startswith("SKIP")]
+    note = f"  (skipped optional readers: {', '.join(skipped)})" if skipped else ""
+    print(f"\ntotal errors: {report['errors']}{note}  (report: tools/validation_report.json)")
     return 0 if report["errors"] == 0 else 1
 
 
