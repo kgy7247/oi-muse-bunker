@@ -1,6 +1,6 @@
 # 휴게소 타이쿤 — 샘플 3D 에셋 (Godot 4 · 웹)
 
-「시골 휴게소 힐링 타이쿤」 샘플 씬용 **로우폴리 복셀풍 미니어처 13종 + 손님 캐릭터 4종(2차 배치) + 본관 2레벨 외관 1종(3차 배치)**입니다.
+「시골 휴게소 힐링 타이쿤」 샘플 씬용 **로우폴리 복셀풍 미니어처 13종 + 손님 캐릭터 4종(2차 배치) + 본관 2레벨 외관 1종(3차 배치) + 시간대 배경 레이어 14종(4차 배치)**입니다.
 아기자기한 블록형 3D, 따뜻한 나무·기와·아스팔트 톤, 노을 조명에 맞춘 알전구/창문 발광을 포함합니다.
 같은 에셋을 웹(2D 스프라이트)에서도 쓸 수 있게 **투명 배경 PNG 스프라이트 + 이음매 없는 바닥 타일**을 같이 넣었습니다.
 
@@ -31,6 +31,8 @@
 (가판대 `npc_traveler` · 본관 앞 `npc_office` · 버스 옆 `npc_driver` · 정자로 가는 `npc_hiker`)
 본관 1레벨 ↔ 2레벨 비교 장면: `previews/scene_lv1_vs_lv2.png`
 (같은 4×3타일 발자국에 나란히 세운 `reststop_main` 4.57 m 와 `reststop_main_lv2` 6.90 m)
+배경 레이어 위 노을 풀 씬: `previews/scene_bg_sunset.png` (하늘+산+도로 원경 위에 본관 2레벨·간식 코너·차량·손님·나무·가로등)
+4시간대 비교(아침·낮·노을·밤 2×2): `previews/scene_bg_4times.png`
 
 ## 규격 요약
 
@@ -50,10 +52,12 @@
 assets/models/        18종 .glb (시설·차량·타일·소품 13 + 손님 4 + 본관 2레벨 1)
 assets/godot_spec/    scene_spec.md (규격서) · sunset_lighting.gd (노을 리그) · shadow_blob_decal.png
 assets/web_sprites/   18종 투명 PNG(768px) + road/grass 이음매 타일(512px) + manifest.json
-assets/data/          game_data.json (차량 밸런스 · 시설 수치 · 손님 4종 · 인트로 4컷 · 말풍선)
-previews/             노을 라이팅 오프스크린 렌더 (z-buffer, 실제 .glb 로드)
+assets/web_sprites/backgrounds/   시간대 배경 14종 (하늘 4 · 산 5 · 도로 5, 1080×1920 RGBA)
+assets/data/          game_data.json (차량 밸런스 · 시설 수치 · 손님 4종 · 시간대 4종 · 인트로 4컷 · 말풍선)
+previews/             노을 라이팅 오프스크린 렌더 (z-buffer, 실제 .glb 로드) + 배경 합성 씬
 tools/                glb_builder.py · build_models.py · validate_models.py
                       render_preview.py · render_sprites.py
+                      build_backgrounds.py · render_scene_bg.py · patch_bg_data.py
 ```
 
 ## 웹에서 쓰기 (2D 스프라이트)
@@ -90,6 +94,8 @@ python3 tools/build_models.py       # .glb 생성 (numpy만 필요, glTF 2.0 바
 python3 tools/validate_models.py    # 자체 파서 + (있으면) pygltflib·trimesh 검증 → 오류 0건
 python3 tools/render_preview.py     # previews/*.png 재렌더 (z-buffer 소프트웨어 렌더러)
 python3 tools/render_sprites.py     # assets/web_sprites/*.png 재렌더 (투명 PNG + 이음매 타일)
+python3 tools/build_backgrounds.py  # assets/web_sprites/backgrounds/*.png 재생성 (하늘 4 + 산 + 도로 원경)
+python3 tools/render_scene_bg.py    # previews/scene_bg_sunset.png · previews/scene_bg_4times.png 재합성
 ```
 
 `validate_models.py`는 **pygltflib / trimesh가 설치되지 않은 환경에서도 exit 0** 입니다.
@@ -142,3 +148,57 @@ python3 tools/render_sprites.py     # assets/web_sprites/*.png 재렌더 (투명
 | `driver` 버스 기사님 | 1.27 m | `snack_stall` | ×1.15 | 0.05 / 0.10 / 0.85 |
 | `hiker` 등산객 | 1.23 m | `gazebo` | ×1.05 | 0.35 / 0.50 / 0.15 |
 | `office` 출장 직장인 | 1.28 m | `reststop_main` | ×1.25 | 0.60 / 0.10 / 0.30 |
+
+## 시간대 배경 레이어 (4차 배치)
+
+하늘만 갈아끼우면 시간대가 바뀌도록 **레이어를 분리**했습니다. 모두 **1080×1920 세로 9:16 RGBA**이고,
+지평선은 **y = 1150 px**, 그 아래 1200 px 부터 웹 놀이터(땅)가 올라옵니다. 그리드는 4 px 아트 그리드입니다.
+
+| 레이어 | 파일 | 알파 | z |
+|---|---|---|---|
+| 하늘 4종 | `sky_morning.png` · `sky_day.png` · `sky_sunset.png` · `sky_night.png` | 불투명(알파 255) | 0 |
+| 먼 산 능선 (공용) | `mountains_far.png` | 능선 위 투명 | 10 |
+| 먼 산 능선 (틴트) | `mountains_far_{morning,day,sunset,night}.png` | **공용과 알파 동일** | 10 |
+| 도로 원경 (공용) | `road_horizon.png` | 도로·가드레일만 | 20 |
+| 도로 원경 (틴트) | `road_horizon_{morning,day,sunset,night}.png` | **공용과 알파 동일** | 20 |
+
+- **하늘**: 아래로 갈수록 밝아지는 그라데이션을 40~72단으로 끊고 4 px 베이어 디더로 경계를 풀어
+  은은한 밴딩을 냈습니다. 구름·별·해·달은 4 px 블록으로 찍어 복셀 톤을 맞췄습니다.
+  아침(분홍 안개) · 낮(맑은 하늘+뭉게구름) · 노을(보라→주황+능선 뒤로 지는 해) · 밤(남색+별+초승달).
+- **산 능선**: 3겹(먼/중간/가까운) 실루엣을 프랙털 노이즈 + 산군(massif) 엔벨로프로 만들어 능선마다 값이 다릅니다.
+  꼭대기에는 2~8 px 따뜻한 림라이트가 해 쪽에서 강합니다. **실루엣은 공용이고 톤만 시간대별로 바꿉니다.**
+- **도로 원경**: 휴게소 뒤로 완만히 휘어 지나가는 고속도로 한 줄 — 아스팔트·차선 파선·갓길선·가드레일(레일 2줄+기둥)과
+  작은 차량 2대. 위아래 가장자리는 알파를 흘려 땅/안개와 이어 붙입니다.
+- **알파 처리**: 전부 스트레이트 알파로 저장하고 반투명 경계에 검은 테두리가 없는지
+  `validate_models.py`가 검사합니다(경계 픽셀 휘도 < 0.055 비율 2% 이하).
+
+### 웹에서 쓰는 법
+
+```js
+// 1) 하늘만 바꾸기 — manifest.backgrounds.time_of_day[time] 이 정확한 파일을 알려줍니다
+const bg = manifest.backgrounds;
+const t = bg.time_of_day[currentTime];          // {sky, mountains, road}
+draw(bg.layers[t.sky]);                          // 하늘 (불투명)
+draw(bg.layers[t.mountains]);                    // 산 능선 (투명)
+draw(bg.layers[t.road]);                         // 도로 원경 (투명)
+
+// 2) 공용 PNG 한 장만 쓰고 tint 로 톤 바꾸기 (game_data.json > time_of_day)
+const d = gameData.time_of_day[currentTime];
+ctx.globalCompositeOperation = "multiply";       // mountains_tint / road_tint
+ctx.globalAlpha = d.haze_alpha;                  // haze_color 를 한 번 더 얹으면 대기 원근
+```
+
+`manifest.json > backgrounds`에는 `canvas_px` · `horizon_y_px` · `ground_y_px` · `z_order` ·
+`layers`(파일·role·z_index·크기·tint_of) · `time_of_day`(시간대→레이어 키)가 들어 있고,
+`game_data.json > time_of_day`에는 시간대마다 `sky/mountains/road` 경로, `ambient_color`, `sun_color`,
+`sun_screen_xy`(0~1 화면 좌표), `light_intensity`, `lantern_on`, `window_glow`, `fog_color`,
+`fog_opacity`, `mood_text`, `cycle_share`, `mountains_tint`/`road_tint`/`haze_color`/`haze_alpha`가 들어 있습니다.
+`cycle_share`(낮/밤 길이)는 **제안값**이니 웹판 밸런스에서 확정하세요.
+
+### 프리뷰에 대해
+
+`previews/scene_bg_sunset.png` · `scene_bg_4times.png`는 배경 레이어 위에 **웹 스프라이트 18종**을
+`manifest`의 `px_per_m` · `ground_anchor_px` 규칙으로 등각 그리드에 올려 합성한 것입니다(3D 재렌더 아님).
+스프라이트는 노을 조명으로 미리 렌더된 것이라, 아침/낮/밤 패널은 시간대 톤을 **근사 적용**한 것입니다
+(밤은 어둡게+채도 낮춤, 창문 발광 유지, 가로등 불빛 풀 추가). 실제 웹에서 시간대별 스프라이트를
+따로 렌더하려면 같은 카메라로 `render_sprites.py`를 시간대별 조명 프리셋으로 돌리면 됩니다.

@@ -1,6 +1,6 @@
 {
   "schema": "reststop-tycoon/game_data",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "updated": "2026-12-14",
   "title": "시골 휴게소 힐링 타이쿤",
   "note": "차량·시설·손님 수치입니다. 웹 수치 루프에서 그대로 읽어 쓰고, 밸런스는 이 파일만 고쳐서 조정하세요. 모든 시간은 초, 금액은 원(KRW), 거리는 m입니다.",
@@ -346,6 +346,127 @@
       "여기 줄이 뭐 이래서",
       "다른 데 가야겠다"
     ]
+  },
+  "time_of_day": {
+    "order": [
+      "morning",
+      "day",
+      "sunset",
+      "night"
+    ],
+    "default": "day",
+    "cycle_length_sec": 300,
+    "note": "day_length_sec 을 4구간으로 나눠 씁니다. cycle_share 는 제안값이고, 낮/밤 길이 밸런스는 웹판에서 확정하세요. sun_screen_xy 는 화면 기준 0~1 좌표(1080×1920), lantern_on 이면 가로등 불빛 풀을 켭니다.",
+    "layers": {
+      "sky": "assets/web_sprites/backgrounds/sky_{}.png",
+      "mountains": "assets/web_sprites/backgrounds/mountains_far_{}.png",
+      "road": "assets/web_sprites/backgrounds/road_horizon_{}.png"
+    },
+    "tint_note": "mountains_tint / road_tint 는 공용 PNG에 곱하는 값, haze 는 그 위에 섞는 색과 세기입니다.",
+    "morning": {
+      "display_name": "아침",
+      "clock": "06:10",
+      "cycle_share": 0.25,
+      "ambient_color": "#a9a2c0",
+      "ambient_strength": 0.38,
+      "sun_color": "#ffcf9e",
+      "sun_screen_xy": [
+        0.3,
+        0.454
+      ],
+      "light_intensity": 0.8,
+      "lantern_on": false,
+      "window_glow": 0.16,
+      "fog_color": "#ffdcc6",
+      "fog_opacity": 0.3,
+      "sky_saturation": 0.88,
+      "mood_text": "안개가 걷히는 조용한 아침, 첫 차가 천천히 들어옵니다.",
+      "sky": "assets/web_sprites/backgrounds/sky_morning.png",
+      "mountains": "assets/web_sprites/backgrounds/mountains_far_morning.png",
+      "road": "assets/web_sprites/backgrounds/road_horizon_morning.png",
+      "mountains_tint": "#fff7ff",
+      "road_tint": "#fff7ff",
+      "haze_color": "#ffdcc6",
+      "haze_alpha": 0.2
+    },
+    "day": {
+      "display_name": "낮",
+      "clock": "12:40",
+      "cycle_share": 0.25,
+      "ambient_color": "#dce8ee",
+      "ambient_strength": 0.55,
+      "sun_color": "#fff3d2",
+      "sun_screen_xy": [
+        0.7,
+        0.271
+      ],
+      "light_intensity": 1.0,
+      "lantern_on": false,
+      "window_glow": 0.0,
+      "fog_color": "#dfe8e0",
+      "fog_opacity": 0.18,
+      "sky_saturation": 1.0,
+      "mood_text": "햇살이 내리쬐는 한낮, 주차장이 가장 붐빕니다.",
+      "sky": "assets/web_sprites/backgrounds/sky_day.png",
+      "mountains": "assets/web_sprites/backgrounds/mountains_far_day.png",
+      "road": "assets/web_sprites/backgrounds/road_horizon_day.png",
+      "mountains_tint": "#e0f5ff",
+      "road_tint": "#e0f5ff",
+      "haze_color": "#cfe2e4",
+      "haze_alpha": 0.3
+    },
+    "sunset": {
+      "display_name": "노을",
+      "clock": "18:20",
+      "cycle_share": 0.25,
+      "ambient_color": "#ffb98c",
+      "ambient_strength": 0.45,
+      "sun_color": "#ffb07a",
+      "sun_screen_xy": [
+        0.615,
+        0.499
+      ],
+      "light_intensity": 0.9,
+      "lantern_on": true,
+      "window_glow": 0.65,
+      "fog_color": "#ffc9a0",
+      "fog_opacity": 0.2,
+      "sky_saturation": 1.0,
+      "mood_text": "처마 알전구가 하나둘 켜지고, 하늘 미쳤다는 말이 나오는 시간.",
+      "sky": "assets/web_sprites/backgrounds/sky_sunset.png",
+      "mountains": "assets/web_sprites/backgrounds/mountains_far_sunset.png",
+      "road": "assets/web_sprites/backgrounds/road_horizon_sunset.png",
+      "mountains_tint": "#ffe0d6",
+      "road_tint": "#ffe0d6",
+      "haze_color": "#ffc9a0",
+      "haze_alpha": 0.18
+    },
+    "night": {
+      "display_name": "밤",
+      "clock": "22:10",
+      "cycle_share": 0.25,
+      "ambient_color": "#46527a",
+      "ambient_strength": 0.3,
+      "sun_color": "#9fb0d8",
+      "sun_screen_xy": [
+        0.735,
+        0.245
+      ],
+      "light_intensity": 0.35,
+      "lantern_on": true,
+      "window_glow": 1.0,
+      "fog_color": "#2b3550",
+      "fog_opacity": 0.26,
+      "sky_saturation": 0.95,
+      "mood_text": "가로등 불빛만 남은 고요한 밤, 늦은 버스가 한 대 들어옵니다.",
+      "sky": "assets/web_sprites/backgrounds/sky_night.png",
+      "mountains": "assets/web_sprites/backgrounds/mountains_far_night.png",
+      "road": "assets/web_sprites/backgrounds/road_horizon_night.png",
+      "mountains_tint": "#566699",
+      "road_tint": "#566699",
+      "haze_color": "#26314c",
+      "haze_alpha": 0.26
+    }
   },
   "web_hints": {
     "tile_placement": "road_tile / grass_tile 은 높이 0.14 m 이므로 y = -0.14 에 놓으면 표면이 정확히 y = 0 입니다. parking_tile 은 얇은 패드(상면 y ≈ 0.04)라 y = 0 에 놓습니다.",

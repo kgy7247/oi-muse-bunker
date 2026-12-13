@@ -333,6 +333,174 @@ def audit_data_refs():
     return errors, info
 
 
+def audit_backgrounds():
+    """Time-of-day background layers (4차 배치).
+
+    Checks the layer set the web will actually stack: RGBA + canvas size + >= 512 px, the sky
+    is fully opaque, the mountain / road layers really carry transparency (no black fringe,
+    top corners empty), every tint variant is the *same silhouette* as its neutral base, the
+    z_order matches the layer z_index values, and game_data.time_of_day points at the files
+    that exist.
+    """
+    errors, info = [], {}
+    man_path = os.path.join(ROOT, "assets", "web_sprites", "manifest.json")
+    if not os.path.exists(man_path):
+        return ["manifest.json missing"], {"backgrounds": "absent"}
+    man = json.load(open(man_path))
+    bg = man.get("backgrounds")
+    if not bg:
+        return ["manifest.json has no backgrounds section"], {"backgrounds": "absent"}
+
+    canvas = tuple(bg.get("canvas_px") or ())
+    if len(canvas) != 2:
+        return ["backgrounds.canvas_px must be [w, h]"], {"backgrounds": "bad canvas"}
+    if min(canvas) < 512:
+        errors.append(f"backgrounds canvas {canvas} is below 512 px")
+    for key in ("horizon_y_px", "ground_y_px"):
+        if not isinstance(bg.get(key), int) or not 0 < bg[key] < canvas[1]:
+            errors.append(f"backgrounds.{key} must be a y inside the canvas")
+    if not isinstance(bg.get("ground_y_px"), int) or bg.get("ground_y_px", 0) <= bg.get("horizon_y_px", 0):
+        errors.append("backgrounds.ground_y_px must sit below horizon_y_px")
+
+    layers = bg.get("layers") or {}
+    z_order = bg.get("z_order") or []
+    if not layers:
+        return ["backgrounds.layers is empty"], {"backgrounds": "no layers"}
+
+    try:
+        from PIL import Image
+    except Exception as exc:  # Pillow missing -> cannot judge the PNGs
+        return [], {"backgrounds": f"SKIP - Pillow not available ({type(exc).__name__})"}
+
+    seen_alpha = {}
+    sky_hashes = {}
+    import hashlib
+    for name, layer in sorted(layers.items()):
+        rel = layer.get("file")
+        if not rel:
+            errors.append(f"backgrounds.layers.{name}: no file")
+            continue
+        full = os.path.join(ROOT, rel)
+        if not os.path.exists(full):
+            errors.append(f"backgrounds.layers.{name}: {rel} not found")
+            continue
+        with Image.open(full) as im:
+            if im.mode != "RGBA":
+                errors.append(f"backgrounds.layers.{name}: mode {im.mode} (needs RGBA)")
+            if tuple(im.size) != canvas:
+                errors.append(f"backgrounds.layers.{name}: size {im.size} != canvas {canvas}")
+            if min(im.size) < 512:
+                errors.append(f"backgrounds.layers.{name}: {im.size} below 512 px")
+            arr = np.asarray(im).astype(np.int16)
+        alpha = arr[..., 3]
+        role = layer.get("role")
+        if role not in z_order:
+            errors.append(f"backgrounds.layers.{name}: role {role!r} not in z_order {z_order}")
+        if role == "sky":
+            if alpha.min() < 250:
+                errors.append(f"backgrounds.layers.{name}: sky layer has transparent pixels "
+                              f"(min alpha {int(alpha.min())})")
+            sky_hashes[name] = hashlib.md5(arr[..., :3].tobytes()).hexdigest()
+        else:
+            if alpha.min() > 0:
+                errors.append(f"backgrounds.layers.{name}: layer has no transparent pixels")
+            if alpha.max() < 250:
+                errors.append(f"backgrounds.layers.{name}: layer is never opaque")
+            for (cx_, cy_) in ((0, 0), (canvas[0] - 1, 0)):
+                if alpha[cy_, cx_] != 0:
+                    errors.append(f"backgrounds.layers.{name}: top corner ({cx_},{cy_}) is not transparent")
+            edge = (alpha > 8) & (alpha < 248)
+            if edge.any():
+                lum = arr[..., :3][edge].astype(np.float64).mean(axis=1) / 255.0
+                dark = float((lum < 0.055).mean())
+                if dark > 0.02:
+                    errors.append(f"backgrounds.layers.{name}: {dark*100:.1f}% of the soft edge is "
+                                  f"near-black (unpremultiplied fringe)")
+            base = layer.get("tint_of")
+            if base:
+                if base not in seen_alpha:
+                    errors.append(f"backgrounds.layers.{name}: tint_of {base} does not exist")
+                elif not np.array_equal(alpha, seen_alpha[base]):
+                    errors.append(f"backgrounds.layers.{name}: silhouette differs from {base}")
+            else:
+                seen_alpha[name] = alpha
+        info.setdefault("layers", []).append({"name": name, "role": role,
+                                              "size": list(canvas),
+                                              "alpha_range": [int(alpha.min()), int(alpha.max())]})
+
+    if len(set(sky_hashes.values())) != len(sky_hashes):
+        errors.append("backgrounds: two sky layers are pixel-identical (time of day would not change)")
+    info["skies"] = len(sky_hashes)
+
+    # z_index must climb along z_order
+    for i, role in enumerate(z_order):
+        for name, layer in layers.items():
+            if layer.get("role") == role:
+                if layer.get("z_index") != i * 10:
+                    errors.append(f"backgrounds.layers.{name}: z_index {layer.get('z_index')} "
+                                  f"!= {i*10} for role {role}")
+                break
+
+    # manifest > time_of_day
+    tod = bg.get("time_of_day") or {}
+    times = ("morning", "day", "sunset", "night")
+    if sorted(tod) != sorted(times):
+        errors.append(f"backgrounds.time_of_day must list {times}, got {sorted(tod)}")
+    for t, ent in tod.items():
+        for role in ("sky", "mountains", "road"):
+            key = ent.get(role)
+            if key not in layers:
+                errors.append(f"backgrounds.time_of_day.{t}.{role} -> {key!r} is not a layer")
+                continue
+            if layers[key].get("role") != role:
+                errors.append(f"backgrounds.time_of_day.{t}.{role} -> {key} has role "
+                              f"{layers[key].get('role')}")
+    info["time_of_day"] = sorted(tod)
+
+    # game_data > time_of_day must agree with the manifest and the files on disk
+    data_path = os.path.join(ROOT, "assets", "data", "game_data.json")
+    if os.path.exists(data_path):
+        data = json.load(open(data_path))
+        gtod = data.get("time_of_day") or {}
+        if list(gtod.get("order", [])) != list(times):
+            errors.append(f"game_data.time_of_day.order must be {list(times)}")
+        shares = []
+        for t in times:
+            ent = gtod.get(t)
+            if not isinstance(ent, dict):
+                errors.append(f"game_data.time_of_day.{t} missing")
+                continue
+            for need in ("display_name", "sky", "ambient_color", "sun_color", "lantern_on",
+                         "mood_text", "sun_screen_xy", "cycle_share"):
+                if need not in ent:
+                    errors.append(f"game_data.time_of_day.{t}: missing {need}")
+            for role in ("sky", "mountains", "road"):
+                rel = ent.get(role)
+                if not rel:
+                    continue
+                if not os.path.exists(os.path.join(ROOT, rel)):
+                    errors.append(f"game_data.time_of_day.{t}.{role} -> {rel} not found")
+                    continue
+                key = tod.get(t, {}).get(role)
+                if key and layers.get(key, {}).get("file") != rel:
+                    errors.append(f"game_data.time_of_day.{t}.{role} -> {rel} != manifest "
+                                  f"layer {key} ({layers.get(key, {}).get('file')})")
+            xy = ent.get("sun_screen_xy")
+            if not (isinstance(xy, list) and len(xy) == 2 and all(0 <= v <= 1 for v in xy)):
+                errors.append(f"game_data.time_of_day.{t}.sun_screen_xy must be two 0..1 values")
+            if isinstance(ent.get("cycle_share"), (int, float)):
+                shares.append(float(ent["cycle_share"]))
+            if not str(ent.get("mood_text", "")).strip():
+                errors.append(f"game_data.time_of_day.{t}.mood_text is empty")
+        if shares and abs(sum(shares) - 1.0) > 1e-6:
+            errors.append(f"game_data.time_of_day cycle_share sums to {sum(shares):.3f} (needs 1.0)")
+        info["game_data_times"] = len([t for t in times if t in gtod])
+    else:
+        errors.append("game_data.json missing for time_of_day check")
+
+    return [e for e in errors], info
+
+
 def main():
     models_dir = os.path.join(ROOT, "assets", "models")
     report = {"models": {}, "errors": 0, "optional_readers": {
@@ -369,6 +537,14 @@ def main():
             print(f"    !! {msg}")
         else:
             print(f"{child:16s} height {ch:.2f} m > {base} {bh:.2f} m  OK")
+
+    bg_errors, bg_info = audit_backgrounds()
+    report["backgrounds"] = {"info": bg_info, "errors": bg_errors}
+    report["errors"] += len(bg_errors)
+    print(f"backgrounds: {bg_info.get('skies', 0)} skies, "
+          f"{len(bg_info.get('layers', []))} layers, {len(bg_errors)} problem(s)")
+    for err in bg_errors:
+        print(f"    !! {err}")
 
     data_errors, data_info = audit_data_refs()
     report["data_refs"] = {"info": data_info, "errors": data_errors}

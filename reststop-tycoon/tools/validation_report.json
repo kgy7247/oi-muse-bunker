@@ -988,6 +988,189 @@
     "pygltflib": "ok",
     "trimesh": "ok"
   },
+  "backgrounds": {
+    "info": {
+      "layers": [
+        {
+          "name": "mountains_far",
+          "role": "mountains",
+          "size": [
+            1080,
+            1920
+          ],
+          "alpha_range": [
+            0,
+            255
+          ]
+        },
+        {
+          "name": "mountains_far_day",
+          "role": "mountains",
+          "size": [
+            1080,
+            1920
+          ],
+          "alpha_range": [
+            0,
+            255
+          ]
+        },
+        {
+          "name": "mountains_far_morning",
+          "role": "mountains",
+          "size": [
+            1080,
+            1920
+          ],
+          "alpha_range": [
+            0,
+            255
+          ]
+        },
+        {
+          "name": "mountains_far_night",
+          "role": "mountains",
+          "size": [
+            1080,
+            1920
+          ],
+          "alpha_range": [
+            0,
+            255
+          ]
+        },
+        {
+          "name": "mountains_far_sunset",
+          "role": "mountains",
+          "size": [
+            1080,
+            1920
+          ],
+          "alpha_range": [
+            0,
+            255
+          ]
+        },
+        {
+          "name": "road_horizon",
+          "role": "road",
+          "size": [
+            1080,
+            1920
+          ],
+          "alpha_range": [
+            0,
+            255
+          ]
+        },
+        {
+          "name": "road_horizon_day",
+          "role": "road",
+          "size": [
+            1080,
+            1920
+          ],
+          "alpha_range": [
+            0,
+            255
+          ]
+        },
+        {
+          "name": "road_horizon_morning",
+          "role": "road",
+          "size": [
+            1080,
+            1920
+          ],
+          "alpha_range": [
+            0,
+            255
+          ]
+        },
+        {
+          "name": "road_horizon_night",
+          "role": "road",
+          "size": [
+            1080,
+            1920
+          ],
+          "alpha_range": [
+            0,
+            255
+          ]
+        },
+        {
+          "name": "road_horizon_sunset",
+          "role": "road",
+          "size": [
+            1080,
+            1920
+          ],
+          "alpha_range": [
+            0,
+            255
+          ]
+        },
+        {
+          "name": "sky_day",
+          "role": "sky",
+          "size": [
+            1080,
+            1920
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "name": "sky_morning",
+          "role": "sky",
+          "size": [
+            1080,
+            1920
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "name": "sky_night",
+          "role": "sky",
+          "size": [
+            1080,
+            1920
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        },
+        {
+          "name": "sky_sunset",
+          "role": "sky",
+          "size": [
+            1080,
+            1920
+          ],
+          "alpha_range": [
+            255,
+            255
+          ]
+        }
+      ],
+      "skies": 4,
+      "time_of_day": [
+        "day",
+        "morning",
+        "night",
+        "sunset"
+      ],
+      "game_data_times": 4
+    },
+    "errors": []
+  },
   "data_refs": {
     "info": {
       "refs": 28,

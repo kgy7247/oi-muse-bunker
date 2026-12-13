@@ -297,5 +297,211 @@
       ],
       "projection": "orthographic top-down (+X right, +Z down), repeats in X and Z"
     }
+  },
+  "backgrounds": {
+    "canvas_px": [
+      1080,
+      1920
+    ],
+    "aspect": "9:16 portrait (mobile first)",
+    "horizon_y_px": 1150,
+    "ground_y_px": 1200,
+    "art_px": 4,
+    "note": "하늘만 갈아끼우면 시간대가 바뀝니다. 산 능선·도로 실루엣은 공용이고, 시간대별 tint PNG 또는 game_data.json > time_of_day 의 tint 값으로 톤만 바꿉니다. 지평선 1150px 아래로는 놀이터(땅)가 올라옵니다.",
+    "z_order": [
+      "sky",
+      "mountains",
+      "road"
+    ],
+    "layers": {
+      "sky_morning": {
+        "file": "assets/web_sprites/backgrounds/sky_morning.png",
+        "role": "sky",
+        "z_index": 0,
+        "size_px": [
+          1080,
+          1920
+        ],
+        "opaque": true,
+        "time_of_day": "morning"
+      },
+      "sky_day": {
+        "file": "assets/web_sprites/backgrounds/sky_day.png",
+        "role": "sky",
+        "z_index": 0,
+        "size_px": [
+          1080,
+          1920
+        ],
+        "opaque": true,
+        "time_of_day": "day"
+      },
+      "sky_sunset": {
+        "file": "assets/web_sprites/backgrounds/sky_sunset.png",
+        "role": "sky",
+        "z_index": 0,
+        "size_px": [
+          1080,
+          1920
+        ],
+        "opaque": true,
+        "time_of_day": "sunset"
+      },
+      "sky_night": {
+        "file": "assets/web_sprites/backgrounds/sky_night.png",
+        "role": "sky",
+        "z_index": 0,
+        "size_px": [
+          1080,
+          1920
+        ],
+        "opaque": true,
+        "time_of_day": "night"
+      },
+      "mountains_far": {
+        "file": "assets/web_sprites/backgrounds/mountains_far.png",
+        "role": "mountains",
+        "z_index": 10,
+        "size_px": [
+          1080,
+          1920
+        ],
+        "opaque": false,
+        "silhouette": "shared (neutral base)",
+        "tintable": true,
+        "alpha_note": "transparent above the three ridge lines; the same alpha in every tint"
+      },
+      "mountains_far_morning": {
+        "file": "assets/web_sprites/backgrounds/mountains_far_morning.png",
+        "role": "mountains",
+        "z_index": 10,
+        "size_px": [
+          1080,
+          1920
+        ],
+        "opaque": false,
+        "time_of_day": "morning",
+        "tint_of": "mountains_far"
+      },
+      "mountains_far_day": {
+        "file": "assets/web_sprites/backgrounds/mountains_far_day.png",
+        "role": "mountains",
+        "z_index": 10,
+        "size_px": [
+          1080,
+          1920
+        ],
+        "opaque": false,
+        "time_of_day": "day",
+        "tint_of": "mountains_far"
+      },
+      "mountains_far_sunset": {
+        "file": "assets/web_sprites/backgrounds/mountains_far_sunset.png",
+        "role": "mountains",
+        "z_index": 10,
+        "size_px": [
+          1080,
+          1920
+        ],
+        "opaque": false,
+        "time_of_day": "sunset",
+        "tint_of": "mountains_far"
+      },
+      "mountains_far_night": {
+        "file": "assets/web_sprites/backgrounds/mountains_far_night.png",
+        "role": "mountains",
+        "z_index": 10,
+        "size_px": [
+          1080,
+          1920
+        ],
+        "opaque": false,
+        "time_of_day": "night",
+        "tint_of": "mountains_far"
+      },
+      "road_horizon": {
+        "file": "assets/web_sprites/backgrounds/road_horizon.png",
+        "role": "road",
+        "z_index": 20,
+        "size_px": [
+          1080,
+          1920
+        ],
+        "opaque": false,
+        "silhouette": "shared (neutral base)",
+        "tintable": true,
+        "alpha_note": "highway band + guardrail only; alpha fades at both edges"
+      },
+      "road_horizon_morning": {
+        "file": "assets/web_sprites/backgrounds/road_horizon_morning.png",
+        "role": "road",
+        "z_index": 20,
+        "size_px": [
+          1080,
+          1920
+        ],
+        "opaque": false,
+        "time_of_day": "morning",
+        "tint_of": "road_horizon"
+      },
+      "road_horizon_day": {
+        "file": "assets/web_sprites/backgrounds/road_horizon_day.png",
+        "role": "road",
+        "z_index": 20,
+        "size_px": [
+          1080,
+          1920
+        ],
+        "opaque": false,
+        "time_of_day": "day",
+        "tint_of": "road_horizon"
+      },
+      "road_horizon_sunset": {
+        "file": "assets/web_sprites/backgrounds/road_horizon_sunset.png",
+        "role": "road",
+        "z_index": 20,
+        "size_px": [
+          1080,
+          1920
+        ],
+        "opaque": false,
+        "time_of_day": "sunset",
+        "tint_of": "road_horizon"
+      },
+      "road_horizon_night": {
+        "file": "assets/web_sprites/backgrounds/road_horizon_night.png",
+        "role": "road",
+        "z_index": 20,
+        "size_px": [
+          1080,
+          1920
+        ],
+        "opaque": false,
+        "time_of_day": "night",
+        "tint_of": "road_horizon"
+      }
+    },
+    "time_of_day": {
+      "morning": {
+        "sky": "sky_morning",
+        "mountains": "mountains_far_morning",
+        "road": "road_horizon_morning"
+      },
+      "day": {
+        "sky": "sky_day",
+        "mountains": "mountains_far_day",
+        "road": "road_horizon_day"
+      },
+      "sunset": {
+        "sky": "sky_sunset",
+        "mountains": "mountains_far_sunset",
+        "road": "road_horizon_sunset"
+      },
+      "night": {
+        "sky": "sky_night",
+        "mountains": "mountains_far_night",
+        "road": "road_horizon_night"
+      }
+    }
   }
 }
