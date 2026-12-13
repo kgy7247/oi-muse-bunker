@@ -620,35 +620,52 @@
 
   function updateEnemies(dt) {
     var oiUp = G.oi.hp > 0;
-    for (var i = 0; i < enemies.length; i++) {
-      var e = enemies[i];
+    var i, e;
+
+    /* 1) march in, then hold the line */
+    for (i = 0; i < enemies.length; i++) {
+      e = enemies[i];
       if (e.dead) continue;
       e.flash = Math.max(0, e.flash - dt);
-      e.hurt = Math.max(0, e.hurt - dt);
       e.lunge = Math.max(0, e.lunge - dt * 4);
       if (e.slowT > 0) e.slowT -= dt;
 
       /* an enemy that already slipped past the front line keeps going for the bunker */
       var passed = e.x < HIT_FRONT - 2;
       var stopFront = (passed || !oiUp) ? BUNKER_FRONT : HIT_FRONT;
-      var stopX = stopFront + e.def.w / 2;
+      e.stopX = stopFront + e.def.w / 2;
       var spd = e.speed * (e.slowT > 0 ? 0.45 : 1);
-
-      if (e.x > stopX) {
+      if (e.x > e.stopX) {
         e.x -= spd * dt;
-        if (e.x < stopX) e.x = stopX;
+        if (e.x < e.stopX) e.x = e.stopX;
+        e.atk = false;
       } else {
-        e.atkCd -= dt;
-        if (e.atkCd <= 0) {
-          e.atkCd = 1.0;
-          e.lunge = 1;
-          if (oiUp) {
-            hitOi(e.def.dmg);
-          } else {
-            hitBunker(e.def.dmg * e.def.mul);
-          }
-          burst(e.x - 6, groundY - 14 + e.yOff, 2, '#ff3b5c', 18, 2);
+        e.atk = true;
+      }
+    }
+
+    /* 2) only the three closest hold the melee line — the rest queue behind */
+    var line = [];
+    for (i = 0; i < enemies.length; i++) {
+      if (!enemies[i].dead && enemies[i].atk) line.push(enemies[i]);
+    }
+    line.sort(function (a, b) { return a.x - b.x; });
+    for (i = 0; i < line.length; i++) line[i].slot = i;
+
+    /* 3) strike */
+    for (i = 0; i < enemies.length; i++) {
+      e = enemies[i];
+      if (e.dead || !e.atk || e.slot > 2) continue;
+      e.atkCd -= dt;
+      if (e.atkCd <= 0) {
+        e.atkCd = 1.0;
+        e.lunge = 1;
+        if (oiUp && !(e.x < HIT_FRONT - 2)) {
+          hitOi(e.def.dmg);
+        } else {
+          hitBunker(e.def.dmg * e.def.mul);
         }
+        burst(e.x - 6, groundY - 14 + e.yOff, 2, '#ff3b5c', 18, 2);
       }
     }
     enemies = enemies.filter(function (e) { return !e.dead; });
