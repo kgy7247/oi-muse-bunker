@@ -974,7 +974,7 @@
         enemies.length = 0;
         bullets.length = 0;
         G.boss = null;
-        G.bunker.hp = Math.ceil(bunkerMax() * 0.6);
+        G.bunker.hp = bunkerMax();
         G.oi.hp = oiMaxHp();
         G.oi.down = 0;
         startWave(G.wave);
