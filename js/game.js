@@ -1261,15 +1261,21 @@
       }
       ctx.globalAlpha = 1;
     } else if (f.kind === 'beam') {
-      var h = p < 0.18 ? 3 : (p < 0.4 ? 7 : 4);
       var y0 = groundY - 26;
-      var alpha = p > 0.7 ? (1 - p) / 0.3 : 1;
-      ctx.globalAlpha = alpha * 0.9;
-      px(MUSE_X + 8, y0 - h / 2, ART_W - MUSE_X, h, 'rgba(53,240,224,.45)');
+      var alpha = p > 0.75 ? (1 - p) / 0.25 : 1;
+      var thick = p < 0.12 ? 5 : (p < 0.3 ? 9 : 4);
+      /* soft outer glow, then the hot core */
+      ctx.globalAlpha = alpha * 0.22;
+      px(MUSE_X + 8, y0 - thick, ART_W - MUSE_X, thick * 2, '#ff48c8');
+      ctx.globalAlpha = alpha * 0.45;
+      px(MUSE_X + 8, y0 - 3, ART_W - MUSE_X, 6, '#35f0e0');
+      ctx.globalAlpha = alpha;
       px(MUSE_X + 8, y0 - 1, ART_W - MUSE_X, 2, '#eafcff');
-      px(MUSE_X + 8, y0 - 5, ART_W - MUSE_X, 1, '#35f0e0');
-      ctx.globalAlpha = alpha * 0.5;
-      px(MUSE_X + 8, y0 - h, ART_W - MUSE_X, h * 2, 'rgba(255,72,200,.20)');
+      ctx.globalAlpha = alpha * 0.8;
+      px(MUSE_X + 8, y0 - 4, ART_W - MUSE_X, 1, '#9ffcf2');
+      px(MUSE_X + 8, y0 + 3, ART_W - MUSE_X, 1, '#9ffcf2');
+      /* muzzle bloom */
+      px(MUSE_X + 6, y0 - 4, 6, 8, '#eafcff');
       ctx.globalAlpha = 1;
     } else if (f.kind === 'buff') {
       ctx.globalAlpha = (1 - p) * 0.9;
@@ -1285,23 +1291,26 @@
   var SAVE_KEY = 'oimb_save_v1';
   var offlineGain = 0;
 
+  function serialize() {
+    return {
+      v: 1,
+      coins: Math.round(G.coins),
+      wave: G.wave,
+      best: G.best,
+      lv: G.lv,
+      repairs: G.repairs,
+      muted: G.muted,
+      speed: G.speed,
+      autoBuy: G.autoBuy,
+      autoSkill: G.autoSkill,
+      seen: G.seen,
+      t: Date.now()
+    };
+  }
+
   function save() {
     try {
-      var data = {
-        v: 1,
-        coins: Math.round(G.coins),
-        wave: G.wave,
-        best: G.best,
-        lv: G.lv,
-        repairs: G.repairs,
-        muted: G.muted,
-        speed: G.speed,
-        autoBuy: G.autoBuy,
-        autoSkill: G.autoSkill,
-        seen: G.seen,
-        t: Date.now()
-      };
-      localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+      localStorage.setItem(SAVE_KEY, JSON.stringify(serialize()));
       G.lastSave = Date.now();
     } catch (e) { /* storage may be blocked */ }
   }
@@ -1455,7 +1464,7 @@
   /* ---------------------------------------------------------------- boot */
   function boot() {
     layout();
-    load();
+    var hadSave = load();
     G.bunker.max = bunkerMax();
     if (G.bunker.hp > bunkerMax()) G.bunker.hp = bunkerMax();
     G.oi.max = oiMaxHp();
@@ -1470,6 +1479,10 @@
       /* nothing to claim */
     }
     startWave(G.wave);
+    if (!hadSave) {
+      setTimeout(function () { toast('강화 버튼은 꾹 누르면 연속 강화', false); }, 1200);
+      setTimeout(function () { toast('스킬은 자동으로도 나가고, 직접 눌러도 돼요', false); }, 4200);
+    }
 
     var last = performance.now(), frames = 0, fpsT = 0;
     window.__fps = 60;
@@ -1517,7 +1530,14 @@
       coins: function (n) { G.coins += n; updateHUD(true); },
       wave: function (n) { startWave(n); },
       killAll: function () { for (var i = 0; i < enemies.length; i++) killEnemy(enemies[i]); },
-      save: save
+      save: save,
+      /* QA: rewind the save clock and reload to exercise the offline reward */
+      testOffline: function (hours) {
+        var d = serialize();
+        d.t = Date.now() - (hours || 2) * 3600 * 1000;
+        try { localStorage.setItem(SAVE_KEY, JSON.stringify(d)); } catch (e) {}
+        location.reload();
+      }
     };
   }
 
