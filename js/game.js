@@ -98,7 +98,7 @@
     phase: 'battle',      /* battle | clear | fail */
     phaseT: 0,
     bunker: { hp: 100, max: 100 },
-    oi: { hp: 60, max: 60, t: 0, down: 0, hurtT: 0, atkAnim: 0 },
+    oi: { hp: 80, max: 80, t: 0, down: 0, hurtT: 0, atkAnim: 0 },
     muse: { t: 0, castAnim: 0 },
     lv: { oiAtk: 0, oiHp: 0, museAtk: 0, museSpd: 0, bunkerHp: 0, coinGain: 0 },
     repairs: 0,
@@ -123,10 +123,10 @@
   var enemies = [], bullets = [], parts = [], texts = [], fx = [], coins = [];
 
   /* derived stats */
-  function oiDmg() { return 5 * Math.pow(1.12, G.lv.oiAtk) * (G.buffT > 0 ? 2 : 1); }
+  function oiDmg() { return 5 * Math.pow(1.2, G.lv.oiAtk) * (G.buffT > 0 ? 2 : 1); }
   function oiAspd() { return 1.6 * (G.buffT > 0 ? 2 : 1); }
-  function oiMaxHp() { return 60 + 15 * G.lv.oiHp; }
-  function museDmg() { return 2.5 * Math.pow(1.12, G.lv.museAtk) * (G.buffT > 0 ? 2 : 1); }
+  function oiMaxHp() { return 80 + 20 * G.lv.oiHp; }
+  function museDmg() { return 2.5 * Math.pow(1.2, G.lv.museAtk) * (G.buffT > 0 ? 2 : 1); }
   function museAspd() { return 2.4 * Math.pow(1.06, G.lv.museSpd) * (G.buffT > 0 ? 2 : 1); }
   function bunkerMax() { return 100 + 20 * G.lv.bunkerHp; }
   function coinMul() { return 1 + 0.1 * G.lv.coinGain; }
@@ -805,7 +805,7 @@
     G.lv[key]++;
     if (key === 'oiHp') {
       G.oi.max = oiMaxHp();
-      G.oi.hp = Math.min(oiMaxHp(), G.oi.hp + 15);
+      G.oi.hp = Math.min(oiMaxHp(), G.oi.hp + 20);
     }
     if (key === 'bunkerHp') {
       G.bunker.max = bunkerMax();
