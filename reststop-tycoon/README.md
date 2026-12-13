@@ -1,12 +1,13 @@
 # 휴게소 타이쿤 — 샘플 3D 에셋 (Godot 4 · 웹)
 
-「시골 휴게소 힐링 타이쿤」 샘플 씬용 **로우폴리 복셀풍 미니어처 13종 + 손님 캐릭터 4종(2차 배치)**입니다.
+「시골 휴게소 힐링 타이쿤」 샘플 씬용 **로우폴리 복셀풍 미니어처 13종 + 손님 캐릭터 4종(2차 배치) + 본관 2레벨 외관 1종(3차 배치)**입니다.
 아기자기한 블록형 3D, 따뜻한 나무·기와·아스팔트 톤, 노을 조명에 맞춘 알전구/창문 발광을 포함합니다.
 같은 에셋을 웹(2D 스프라이트)에서도 쓸 수 있게 **투명 배경 PNG 스프라이트 + 이음매 없는 바닥 타일**을 같이 넣었습니다.
 
 | 에셋 | 크기 (m) | 타일 | 미리보기 |
 |---|---|---|---|
-| `reststop_main.glb` — 휴게소 본관 | 8.00 × 4.57 × 6.00 | 4 × 3 | ![](previews/reststop_main.png) |
+| `reststop_main.glb` — 휴게소 본관 (1레벨) | 8.00 × 4.57 × 6.00 | 4 × 3 | ![](previews/reststop_main.png) |
+| `reststop_main_lv2.glb` — 휴게소 본관 2레벨 | 8.00 × 6.90 × 6.00 | 4 × 3 | ![](previews/reststop_main_lv2.png) | ![](previews/reststop_main.png) |
 | `snack_stall.glb` — 간식 가판대 | 4.00 × 2.89 × 4.00 | 2 × 2 | ![](previews/snack_stall.png) |
 | `car_sedan.glb` — 소형 세단 | 1.60 × 1.40 × 3.40 | — | ![](previews/car_sedan.png) |
 | `car_suv.glb` — SUV | 1.75 × 1.55 × 3.70 | — | ![](previews/car_suv.png) |
@@ -28,6 +29,8 @@
 (본관 + 가판대(본관 옆 전면) + 도로 + 주차면 + 버스/SUV/세단 + 나무 + 정자 + 소품 + 손님 4종 배치)
 손님 사용 장면 클로즈업: `previews/scene_npcs.png`
 (가판대 `npc_traveler` · 본관 앞 `npc_office` · 버스 옆 `npc_driver` · 정자로 가는 `npc_hiker`)
+본관 1레벨 ↔ 2레벨 비교 장면: `previews/scene_lv1_vs_lv2.png`
+(같은 4×3타일 발자국에 나란히 세운 `reststop_main` 4.57 m 와 `reststop_main_lv2` 6.90 m)
 
 ## 규격 요약
 
@@ -44,9 +47,9 @@
 ## 폴더
 
 ```
-assets/models/        17종 .glb (시설·차량·타일·소품 13 + 손님 4)
+assets/models/        18종 .glb (시설·차량·타일·소품 13 + 손님 4 + 본관 2레벨 1)
 assets/godot_spec/    scene_spec.md (규격서) · sunset_lighting.gd (노을 리그) · shadow_blob_decal.png
-assets/web_sprites/   17종 투명 PNG(768px) + road/grass 이음매 타일(512px) + manifest.json
+assets/web_sprites/   18종 투명 PNG(768px) + road/grass 이음매 타일(512px) + manifest.json
 assets/data/          game_data.json (차량 밸런스 · 시설 수치 · 손님 4종 · 인트로 4컷 · 말풍선)
 previews/             노을 라이팅 오프스크린 렌더 (z-buffer, 실제 .glb 로드)
 tools/                glb_builder.py · build_models.py · validate_models.py
@@ -99,9 +102,26 @@ python3 tools/render_sprites.py     # assets/web_sprites/*.png 재렌더 (투명
 **퇴화 삼각형 0개**, 와인딩 일관성 99.9% 이상, 스펙 대비 크기 오차 ≤ 2 mm, 피벗 규칙,
 타일 정합, 데이터 참조, (설치 시) pygltflib·trimesh 로드.
 
+## 본관 2레벨 외관 (3차 배치)
+
+`reststop_main_lv2.glb` 은 1레벨 `reststop_main.glb` 과 **같은 4×3타일 발자국(8.00 × 6.00 m)**, 같은 피벗·정면·머티리얼로 만든
+증축 외관입니다. 1레벨의 벽체·창·출입구·3단 계단은 그대로 두고 그 위에 한 층을 얹어, 발자국은 그대로인데 실루엣만 확실히 커집니다(4.57 m → 6.90 m).
+
+- **2층 증축**: 1층 지붕(기와 스커트 + 처마 서까래) 위로 2층 회벽 + 목재 프레임, 전면에 가로로 긴 **목재 발코니**
+  (난간·발코니 기둥·손님 테이블 2개 + 따뜻한 등롱 4개)를 내밀고, 2층 앞면에는 **불 켜진 미서기문**과 좌우 창을 둡니다.
+- **확장 간판**: 발코니 난간 중앙에 1레벨보다 큰 목재 프레임 간판(3.44 m) + 전구 9개 + 양끝 등롱 — 입구 위에서 바로 보입니다.
+- **측면 외부 계단**: -X 측면 데크에서 발코니 앞모서리까지 올라가는 14단 오픈 트레드 계단(난간·지지 기둥·스트링거),
+  발코니 끝 난간에는 계단이 닿는 **게이트**를 비워 둡니다.
+- **7단 기와지붕**: 1레벨과 같은 조판 방식에 처마 알전구(앞 17 + 측면 11×2), 매다는 등롱 2쌍, 용마루 양끝 장식 + 발광 구슬.
+- 머티리얼은 기존 4종(`M_Surface`·`M_Wood`·`M_EmissiveWindow`·`M_EmissiveWarm`)만 씁니다(새 머티리얼 0개).
+- 웹은 `reststop_main_lv2.png`(768×768 RGBA) + `manifest.json` 항목으로 같은 방식(`px_per_m` 53.0, `ground_anchor_px`)으로 올리면 됩니다.
+- `game_data.json` 의 `facilities.main_hall.level_2` 에 `model`·`sprite`·`seats_delta: 6`·`service_time_delta_sec: -1.0` 와
+  합산값(`seats: 18`, `serve_sec_per_customer: 5.0`)을 넣고, `upgrades[0].visual = "level_2"` 로 연결했습니다(최종 밸런스는 웹판에서 확정).
+- `validate_models.py` 가 **2레벨 높이 > 1레벨**과 **level_2 델타 ↔ 절대값 일치**를 같이 검사합니다.
+
 ## 성능
 
-17종 합계 **20,272 삼각형 / 60,816 버텍스**, 반투명 없음, 텍스처 없음(버텍스 컬러만).
+18종 합계 **28,212 삼각형 / 84,636 버텍스**, 반투명 없음, 텍스처 없음(버텍스 컬러만).
 알전구는 모두 Emissive 머티리얼이라 실광원 부담이 없습니다.
 
 ## 게임 수치

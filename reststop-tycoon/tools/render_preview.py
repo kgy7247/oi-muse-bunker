@@ -251,7 +251,7 @@ def _fill(img, depth, X, Y, Z, color, W, H, emissive=0.0, emiss_buf=None):
 def main():
     os.makedirs(OUT, exist_ok=True)
     m = {n: load_model(n) for n in (
-        "reststop_main", "snack_stall", "car_sedan", "parking_tile",
+        "reststop_main", "reststop_main_lv2", "snack_stall", "car_sedan", "parking_tile",
         "car_bus", "car_suv", "tree_pine", "tree_autumn", "gazebo",
         "road_tile", "grass_tile", "props_streetlamp", "props_bench",
         "npc_traveler", "npc_driver", "npc_hiker", "npc_office")}
@@ -261,6 +261,8 @@ def main():
          -35, -40, "reststop_main   8.00 x 4.57 x 6.00 m (4x3 tiles)", (-7, 7, -6, 6)),
         ("reststop_main_front.png", [(m["reststop_main"], (0, 0, 0), 0)], (0, 1.9, 0), 16.5, (1440, 1080),
          -4, -13, "reststop_main   front (+Z) elevation", (-7, 7, -6, 6)),
+        ("reststop_main_lv2.png", [(m["reststop_main_lv2"], (0, 0, 0), 0)], (0, 2.95, 0), 22.5, (1440, 1080),
+         -35, -40, "reststop_main_lv2   8.00 x 6.90 x 6.00 m (4x3 tiles, level 2)", (-7, 7, -6, 6)),
         ("snack_stall.png", [(m["snack_stall"], (0, 0, 0), 0)], (0, 1.15, 0.2), 10.4, (1200, 900),
          -35, -40, "snack_stall   4.00 x 2.89 x 4.00 m (2x2 tiles)", (-4, 4, -4, 4)),
         ("car_sedan.png", [(m["car_sedan"], (0, 0, 0), 0)], (0, 0.62, 0), 6.2, (1200, 900),
@@ -300,6 +302,13 @@ def main():
         p = render(inst, os.path.join(OUT, name), np.array(target, dtype=float), dist, size=size,
                    yaw=yw, pitch=pt, title=title, ground=ground)
         print(p)
+
+    # ---- level 1 vs level 2: the same footprint, side by side -----------
+    p = render([(m["reststop_main"], (-5.6, 0, 0), 0), (m["reststop_main_lv2"], (5.6, 0, 0), 0)],
+               os.path.join(OUT, "scene_lv1_vs_lv2.png"), np.array([0, 2.45, 0]), 33.0,
+               size=(1700, 1000), yaw=-35, pitch=-38, ground=(-14, 14, -9, 9),
+               title="reststop_main (level 1, 4.57 m)  vs  reststop_main_lv2 (level 2, 6.90 m) - same 4x3-tile footprint")
+    print(p)
 
     # ---- composed diorama (1 tile = 2.0 m, every model on its floor pivot) ----
     # ground tiles are sunk by their own height so their top faces land on y = 0:

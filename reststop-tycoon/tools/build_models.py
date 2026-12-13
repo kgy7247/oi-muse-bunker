@@ -232,6 +232,313 @@ def build_reststop_main() -> ModelBuilder:
     return b
 
 
+# ========================================================= MAIN — LEVEL 2 ===
+def build_reststop_main_lv2() -> ModelBuilder:
+    """Level-2 upgrade of the main hall (뮤즈 3차 배치).
+
+    Same 4x3-tile footprint as level 1 (8.00 x 6.00 m, min Y = 0, pivot = footprint
+    centre), but the mass grows into two storeys so the silhouette reads as an
+    upgrade at a glance:
+      * a projecting timber balcony across the front (+Z) with a railing, two
+        guest tables with warm lanterns, and a big lit signboard hung on it
+      * an open-tread external stair climbing the -X flank to the balcony
+      * a second storey of plaster + timber with a lit sliding door and windows
+      * a 7-course stepped tile roof with eave bulbs and two hanging lanterns
+    Authored facing -Z like level 1, then mirrored to +Z and normalised.
+    """
+    b = ModelBuilder("reststop_main_lv2")
+    F1_BASE, F1_TOP = 0.09, 2.66          # ground floor, identical to level 1
+    F2_BASE, F2_TOP = 2.86, 4.86          # upper storey floor / wall top
+    W2, Z2F, Z2B = 3.02, -1.98, 2.01      # upper storey outer faces
+    BAL_Z_OUT, BAL_Z_IN = -2.94, -2.07
+
+    # --- footing, deck, plank seams (level-1 spec) ------------------------
+    b.box((0, 0.02, 0), (7.9, 0.04, 5.9), STONE, mat="surface")
+    b.box((0, 0.065, 0), (7.7, 0.05, 5.7), WOOD_DECK, mat="wood")
+    for i in range(13):
+        x = -3.3 + i * 0.55
+        b.plate((x, 0.092, 0), (0.035, 0.004, 5.55), shift(rgba(WOOD_DECK), 0.80))
+    b.box((0, 0.14, 0.2), (6.4, 0.02, 4.3), WARM_HI, mat="emissive_window")
+
+    # --- ground floor: plaster infill ------------------------------------
+    wh = F1_TOP - F1_BASE
+    wy = F1_BASE + wh / 2
+    b.box((0, wy, 2.42), (7.0, wh, 0.18), PLASTER, mat="surface")
+    b.box((-3.41, wy, 0), (0.18, wh, 5.0), PLASTER, mat="surface")
+    b.box((3.41, wy, 0), (0.18, wh, 5.0), PLASTER, mat="surface")
+    b.box((-2.25, wy, -2.42), (2.5, wh, 0.18), PLASTER, mat="surface")
+    b.box((2.25, wy, -2.42), (2.5, wh, 0.18), PLASTER, mat="surface")
+    b.box((0, 2.42, -2.42), (2.0, 0.48, 0.18), PLASTER, mat="surface")
+
+    # --- ground floor: timber frame --------------------------------------
+    b.box((0, 0.33, -2.44), (7.05, 0.40, 0.24), WOOD_MID, mat="wood")
+    b.box((0, 0.33, 2.44), (7.05, 0.40, 0.24), WOOD_MID, mat="wood")
+    b.box((-3.43, 0.33, 0), (0.24, 0.40, 5.06), WOOD_MID, mat="wood")
+    b.box((3.43, 0.33, 0), (0.24, 0.40, 5.06), WOOD_MID, mat="wood")
+    # top plate: a heavier beam ring than level 1 (reads as a two-storey frame)
+    b.box((0, 2.50, 0), (7.16, 0.26, 5.16), WOOD_MID, mat="wood")
+    for (px, pz) in ((-3.50, -2.51), (3.50, -2.51), (-3.50, 2.51), (3.50, 2.51)):
+        b.box((px, 1.38, pz), (0.30, 2.58, 0.30), WOOD_DARK, mat="wood")
+    for x in (-1.62, 1.62):
+        b.box((x, 1.42, -2.45), (0.13, 2.20, 0.22), WOOD_DARK, mat="wood")
+    for z in (-2.05, 0.0, 2.05):
+        for sx in (-3.44, 3.44):
+            b.box((sx, 1.42, z), (0.22, 2.20, 0.13), WOOD_DARK, mat="wood")
+    # 1st-floor roof: eave board + rafter ends + a stone terrace the upper storey
+    # stands on (the balcony deck is the front part of this same level)
+    b.box((0, 2.72, 0), (7.36, 0.18, 5.36), WOOD_DARK, mat="wood")
+    for k in range(13):
+        rx = -3.6 + k * 0.6
+        for rz in (-2.71, 2.71):
+            b.box((rx, 2.60, rz), (0.10, 0.14, 0.30), WOOD_MID, mat="wood")
+    # tiled 1st-floor skirt roof: the upper storey rises out of it, and the front
+    # part of the same level is the balcony deck
+    for i in range(2):
+        ty = 2.80 + i * 0.07
+        tx = 7.26 - i * 0.22
+        tz0, tz1 = -2.05, 2.64
+        n = max(3, int(round(tx / 0.56)))
+        w = tx / n
+        for j in range(n):
+            x = -tx / 2 + w / 2 + j * w
+            col = shift(rgba(ROOF_A if (i + j) % 2 == 0 else ROOF_B), 0.94 + 0.06 * ((j * 3 + i) % 3))
+            b.plate((x, ty + 0.05, (tz0 + tz1) / 2), (w * 0.96, 0.10, tz1 - tz0), col)
+        b.plate((0, ty + 0.02, tz1 - 0.04), (tx * 0.98, 0.05, 0.10), shift(rgba(ROOF_D), 1.02))
+        b.plate((-tx / 2 + 0.05, ty + 0.02, (tz0 + tz1) / 2), (0.10, 0.05, tz1 - tz0), shift(rgba(ROOF_D), 1.02))
+        b.plate((tx / 2 - 0.05, ty + 0.02, (tz0 + tz1) / 2), (0.10, 0.05, tz1 - tz0), shift(rgba(ROOF_D), 1.02))
+
+    # --- ground floor: windows -------------------------------------------
+    for wx in (-2.42, 2.42):
+        _window_z(b, wx, 1.58, -2.51, 1.30, 0.92, -1)
+    _window_z(b, 0.0, 1.62, 2.51, 1.05, 0.78, 1, sill=False)
+    for wz in (-1.30, 1.30):
+        _window_x(b, -3.50, 1.58, wz, 1.10, 0.90, -1)
+        _window_x(b, 3.50, 1.58, wz, 1.10, 0.90, 1)
+
+    # --- ground floor: doorway + noren + steps ---------------------------
+    b.box((0, 1.10, -2.38), (1.44, 1.84, 0.03), "#33251a", mat="wood")
+    b.box((0, 1.06, -2.478), (1.26, 1.74, 0.02), WARM_HI, mat="emissive_window")
+    b.box((0, 0.20, -2.474), (1.30, 0.18, 0.10), WOOD_DEEP, mat="wood")
+    for sx in (-0.80, 0.80):
+        b.box((sx, 1.12, -2.47), (0.14, 1.90, 0.18), WOOD_DARK, mat="wood")
+    b.box((0, 2.12, -2.47), (1.74, 0.14, 0.18), WOOD_DARK, mat="wood")
+    for i in range(4):
+        b.box((-0.54 + i * 0.36, 1.86, -2.53), (0.31, 0.32, 0.04), CREAM, mat="surface")
+    b.box((0, 0.03, -2.93), (2.55, 0.06, 0.18), STONE, mat="surface")
+    b.box((0, 0.08, -2.80), (2.35, 0.16, 0.28), WOOD_MID, mat="wood")
+    b.box((0, 0.15, -2.67), (2.10, 0.30, 0.16), WOOD_LIGHT, mat="wood")
+
+    # --- ground floor: flower boxes, bench, crates -----------------------
+    for wx in (-2.42, 2.42):
+        b.box((wx, 0.99, -2.62), (1.46, 0.22, 0.26), WOOD_MID, mat="wood")
+        for i in range(5):
+            fx = wx - 0.58 + i * 0.29
+            b.box((fx, 1.15, -2.62), (0.20, 0.15, 0.19), GREEN_A if i % 2 else GREEN_B, mat="surface")
+            b.box((fx, 1.25, -2.62), (0.10, 0.08, 0.10), FLOWER_R if i % 3 else FLOWER_Y, mat="surface")
+    b.box((2.95, 0.52, -2.80), (1.05, 0.10, 0.36), WOOD_LIGHT, mat="wood")
+    for sx in (2.55, 3.35):
+        b.box((sx, 0.31, -2.80), (0.10, 0.42, 0.32), WOOD_DARK, mat="wood")
+    b.box((2.95, 0.76, -2.94), (1.05, 0.30, 0.06), WOOD_DARK, mat="wood")
+    for (cx, cz, s, rot) in ((-3.96, 2.10, 0.50, 8), (-3.52, 1.58, 0.38, -12)):
+        b.box((cx, 0.09 + s / 2, cz), (s, s, s), WOOD_MID, mat="wood", rot=rot_matrix(0, rot, 0))
+
+    # --- upper storey: body ----------------------------------------------
+    wh2 = F2_TOP - F2_BASE
+    wy2 = F2_BASE + wh2 / 2
+    b.box((0, wy2, Z2B), (W2 * 2, wh2, 0.18), PLASTER, mat="surface")                 # back
+    b.box((-(W2 - 0.09), wy2, 0.015), (0.18, wh2, Z2B - Z2F), PLASTER, mat="surface")
+    b.box((W2 - 0.09, wy2, 0.015), (0.18, wh2, Z2B - Z2F), PLASTER, mat="surface")
+    b.box((0, wy2, Z2F), (W2 * 2, wh2, 0.18), PLASTER, mat="surface")                 # front
+
+    # upper timber frame: corner posts, sill beam, top plate, studs
+    b.box((0, F2_BASE + 0.09, 0.015), (6.14, 0.18, 4.14), WOOD_MID, mat="wood")
+    b.box((0, F2_TOP - 0.10, 0.015), (6.14, 0.20, 4.14), WOOD_MID, mat="wood")
+    for (px, pz) in ((-2.90, -1.85), (2.90, -1.85), (-2.90, 1.88), (2.90, 1.88)):
+        b.box((px, wy2, pz), (0.26, wh2, 0.26), WOOD_DARK, mat="wood")
+    for x in (-1.06, 1.06):
+        b.box((x, wy2, -2.06), (0.12, wh2, 0.20), WOOD_DARK, mat="wood")
+    for z in (-0.98, 0.02, 1.02):
+        for sx in (-3.01, 3.01):
+            b.box((sx, wy2, z), (0.20, wh2, 0.12), WOOD_DARK, mat="wood")
+    b.box((0, F2_TOP + 0.03, 0.015), (6.22, 0.12, 4.22), WOOD_DEEP, mat="wood")
+
+    # upper windows: lit sliding door in the middle + a window each side.
+    # Kept high on the wall (above the balcony railing) so the upper storey reads
+    # as a lit room behind its veranda instead of a blank plaster panel.
+    b.box((0, 4.18, -2.085), (1.96, 0.96, 0.03), WARM_HI, mat="emissive_window")
+    for sx in (-1.06, 1.06):
+        b.box((sx, 4.18, -2.11), (0.10, 1.06, 0.12), WOOD_DARK, mat="wood")
+    b.box((0, 4.72, -2.11), (2.16, 0.12, 0.12), WOOD_DARK, mat="wood")
+    b.box((0, 3.64, -2.11), (2.16, 0.10, 0.14), WOOD_MID, mat="wood")
+    for sx in (-0.36, 0.36):
+        b.box((sx, 4.18, -2.12), (0.045, 0.92, 0.05), WOOD_DARK, mat="wood")
+    b.box((0, 4.18, -2.12), (1.96, 0.045, 0.05), WOOD_DARK, mat="wood")
+    for wx in (-2.26, 2.26):
+        _window_z(b, wx, 4.14, -2.07, 0.92, 0.80, -1, mullions=False)
+    for wz in (-0.62, 0.92):
+        _window_x(b, -3.02, 4.12, wz, 0.90, 0.78, -1)
+        _window_x(b, 3.02, 4.12, wz, 0.90, 0.78, 1)
+    _window_z(b, 0.0, 4.14, 2.10, 1.30, 0.76, 1, sill=False)
+
+    # --- balcony deck across the front (+Z after the mirror) -------------
+    # The deck's -X edge stops flush with the stair, so the stair arrives beside
+    # the veranda instead of running underneath it.
+    BAL_XL, BAL_XR = -3.54, 3.60
+    bal_cx, bal_w = (BAL_XL + BAL_XR) / 2, BAL_XR - BAL_XL
+    bal_cz = (BAL_Z_OUT + BAL_Z_IN) / 2
+    b.box((bal_cx, F2_BASE - 0.09, bal_cz), (bal_w, 0.18, BAL_Z_IN - BAL_Z_OUT), WOOD_DECK, mat="wood")
+    for i in range(8):
+        z = BAL_Z_OUT + 0.13 + i * 0.098
+        b.plate((bal_cx, F2_BASE + 0.002, z), (bal_w - 0.08, 0.004, 0.028), shift(rgba(WOOD_DECK), 0.82))
+    b.box((bal_cx, F2_BASE - 0.23, BAL_Z_OUT), (bal_w + 0.04, 0.16, 0.10), WOOD_DARK, mat="wood")   # fascia
+    for sx in (-3.20, -1.60, 0.0, 1.60, 3.20):
+        b.box((sx, F2_BASE - 0.32, bal_cz), (0.12, 0.30, 0.12), WOOD_DARK, mat="wood")               # posts
+
+    # --- balcony railing (front edge + both ends) ------------------------
+    rz = BAL_Z_OUT + 0.05
+    rail_top = F2_BASE + 0.80
+    for sx in (-3.46, -2.60, -1.74, 1.74, 2.60, 3.56):
+        b.box((sx, F2_BASE + 0.42, rz), (0.09, 0.84, 0.09), WOOD_DARK, mat="wood")
+    for (x0, x1) in ((-3.48, -1.70), (1.70, 3.58)):
+        b.box(((x0 + x1) / 2, rail_top, rz), (x1 - x0, 0.09, 0.10), WOOD_DARK, mat="wood")
+        b.box(((x0 + x1) / 2, F2_BASE + 0.44, rz), (x1 - x0, 0.06, 0.06), WOOD_MID, mat="wood")
+        n = 6
+        w = (x1 - x0) / n
+        for i in range(n):
+            b.box((x0 + w / 2 + i * w, F2_BASE + 0.44, rz), (0.045, 0.70, 0.045), WOOD_LIGHT, mat="wood")
+    # end rails: the -X end stops short of the stair arrival (a gate)
+    for sx, z0, z1 in ((-3.46, BAL_Z_OUT + 0.02, -2.66), (3.56, BAL_Z_OUT + 0.02, BAL_Z_IN - 0.02)):
+        b.box((sx, rail_top, (z0 + z1) / 2), (0.09, 0.09, z1 - z0), WOOD_DARK, mat="wood")
+        b.box((sx, F2_BASE + 0.44, (z0 + z1) / 2), (0.06, 0.06, z1 - z0), WOOD_MID, mat="wood")
+        for i in range(2):
+            b.box((sx, F2_BASE + 0.44, z0 + 0.16 + i * 0.34), (0.045, 0.70, 0.045),
+                  WOOD_LIGHT, mat="wood")
+
+    # --- extended entrance signboard on the railing ----------------------
+    sgn_y = F2_BASE + 0.50
+    b.box((0, sgn_y, rz), (3.44, 0.90, 0.11), WOOD_DARK, mat="wood")
+    b.box((0, sgn_y, rz - 0.075), (3.20, 0.64, 0.05), CREAM, mat="surface")
+    for i, bx in enumerate((-1.28, -0.72, -0.16, 0.40, 0.96)):
+        b.box((bx, sgn_y + 0.10, rz - 0.105), (0.30, 0.08, 0.02), INK, mat="surface")
+        b.box((bx - 0.02, sgn_y + 0.02, rz - 0.105), (0.22, 0.06, 0.02), INK, mat="surface")
+        b.box((bx + 0.03, sgn_y - 0.05, rz - 0.105), (0.14, 0.05, 0.02), INK, mat="surface")
+    for sx in (-1.66, 1.66):
+        b.box((sx, sgn_y + 0.58, rz), (0.10, 0.10, 0.10), LANTERN, mat="emissive_warm")
+    for i in range(9):
+        b.sphere((-1.72 + i * 0.43, sgn_y + 0.50, rz - 0.06), 0.068, WARM_HI,
+                 mat="emissive_warm", seg=6, rings=3)
+
+    # --- balcony guest tables with warm lanterns -------------------------
+    for tx in (-2.42, 2.42):
+        b.cylinder((tx, F2_BASE + 0.20, bal_cz + 0.10), 0.055, 0.40, WOOD_DARK, mat="wood", axis="y", seg=8)
+        b.cylinder((tx, F2_BASE + 0.025, bal_cz + 0.10), 0.20, 0.05, WOOD_DARK, mat="wood", axis="y", seg=10)
+        b.cylinder((tx, F2_BASE + 0.425, bal_cz + 0.10), 0.34, 0.07, WOOD_LIGHT, mat="wood", axis="y", seg=12)
+        b.box((tx, F2_BASE + 0.47, bal_cz + 0.10), (0.20, 0.04, 0.20), CREAM, mat="surface")
+        for lx in (-0.16, 0.16):
+            b.box((tx + lx, F2_BASE + 0.56, bal_cz + 0.10), (0.12, 0.14, 0.12), LANTERN, mat="emissive_warm")
+        for sx in (-0.52, 0.52):
+            b.cylinder((tx + sx, F2_BASE + 0.17, bal_cz + 0.10), 0.13, 0.34, WOOD_MID, mat="wood", axis="y", seg=8)
+
+    # --- external open-tread stair on the -X flank -----------------------
+    # Rises from the back of the side deck to the veranda's front-left corner,
+    # where a gap in the end railing is the gate.
+    st_x, st_w = -3.75, 0.46
+    st_bottom, st_top = 1.30, -2.50
+    n_st = 14
+    rise = (F2_BASE - 0.10) / n_st
+    run = (st_bottom - st_top) / n_st
+    ang = math.degrees(math.atan2(F2_BASE - 0.10, st_bottom - st_top))
+
+    def stair_y(z: float) -> float:
+        return 0.10 + (st_bottom - z) / (st_bottom - st_top) * (F2_BASE - 0.10)
+
+    for i in range(n_st):
+        y = 0.10 + (i + 1) * rise
+        z = st_bottom - (i + 0.5) * run
+        b.box((st_x, y - 0.028, z), (st_w, 0.056, run * 1.10),
+              WOOD_LIGHT if i % 2 == 0 else WOOD_MID, mat="wood")
+    # stringers tilted along the run (kept clear of the floor so the whole model
+    # still pivots on min Y = 0)
+    str_len = math.hypot(st_bottom - st_top, F2_BASE - 0.10) - 0.30
+    for sx in (st_x - st_w / 2 + 0.03, st_x + st_w / 2 - 0.03):
+        b.box((sx, (0.10 + F2_BASE) / 2 - 0.10, (st_bottom + st_top) / 2),
+              (0.06, 0.20, str_len), WOOD_DARK, mat="wood", rot=rot_matrix(ang, 0, 0))
+    # support posts under the stringers + handrail posts on the outer side
+    for z in (0.90, -0.80, -2.20):
+        y_tr = stair_y(z)
+        b.box((st_x, (0.09 + y_tr - 0.12) / 2, z), (0.09, max(0.12, y_tr - 0.21), 0.09),
+              WOOD_DARK, mat="wood")
+        b.box((st_x - st_w / 2 + 0.03, y_tr + 0.42, z), (0.05, 0.84, 0.05), WOOD_DARK, mat="wood")
+    b.box((st_x - st_w / 2 + 0.03, (0.10 + F2_BASE) / 2 + 0.44, (st_bottom + st_top) / 2),
+          (0.06, 0.07, str_len), WOOD_MID, mat="wood", rot=rot_matrix(ang, 0, 0))
+
+
+    # --- hanging paper lanterns under the upper eave ---------------------
+    for sx in (-3.12, 3.12):
+        b.box((sx, F2_TOP - 0.16, -2.60), (0.05, 0.34, 0.05), WOOD_DARK, mat="wood")
+        b.box((sx, F2_TOP - 0.42, -2.60), (0.30, 0.40, 0.30), LANTERN, mat="emissive_warm")
+        b.box((sx, F2_TOP - 0.20, -2.60), (0.34, 0.07, 0.34), WOOD_DARK, mat="wood")
+        b.box((sx, F2_TOP - 0.65, -2.60), (0.34, 0.07, 0.34), WOOD_DARK, mat="wood")
+    # warm bulbs under the balcony (lights the entrance below)
+    for i in range(14):
+        b.sphere((-3.12 + i * 0.48, F2_BASE - 0.32, BAL_Z_OUT + 0.16), 0.048, WARM_HI,
+                 mat="emissive_warm", seg=6, rings=3)
+    for sx in (-3.20, 3.20):
+        b.box((sx, 2.30, -2.62), (0.13, 0.20, 0.15), WOOD_DARK, mat="wood")
+        b.box((sx, 2.15, -2.66), (0.16, 0.16, 0.16), LANTERN, mat="emissive_warm")
+
+    # --- main roof: 7 stepped tile courses + ridge ------------------------
+    base_y, step_y = 4.88, 0.19
+    x0, z0 = 8.0, 6.0
+    courses = 7
+    for i in range(courses):
+        y = base_y + i * step_y
+        sx = x0 - i * 0.30
+        sz = z0 - i * 0.72
+        n = max(3, int(round(sx / 0.56)))
+        w = sx / n
+        for j in range(n):
+            x = -sx / 2 + w / 2 + j * w
+            tone_f = 0.93 + 0.07 * ((j * 5 + i * 3) % 3)
+            col = shift(rgba(ROOF_A if i % 2 == 0 else ROOF_B), tone_f)
+            b.plate((x, y + 0.075, 0), (w * 0.965, 0.15, sz), col)
+        for lz in (-sz / 2 + 0.06, sz / 2 - 0.06):
+            b.plate((0, y + 0.055, lz), (sx * 0.985, 0.05, 0.10), shift(rgba(ROOF_D), 1.02))
+        if i == 0:
+            b.box((0, y + 0.02, -sz / 2 - 0.01), (sx + 0.04, 0.24, 0.06), WOOD_DARK, mat="wood")
+            b.box((0, y + 0.02, sz / 2 + 0.01), (sx + 0.04, 0.24, 0.06), WOOD_DARK, mat="wood")
+            b.box((-sx / 2 - 0.01, y + 0.02, 0), (0.06, 0.24, sz + 0.04), WOOD_DARK, mat="wood")
+            b.box((sx / 2 + 0.01, y + 0.02, 0), (0.06, 0.24, sz + 0.04), WOOD_DARK, mat="wood")
+            for k in range(13):
+                rx = -3.6 + k * 0.6
+                for rz in (-sz / 2 - 0.03, sz / 2 + 0.03):
+                    b.box((rx, y - 0.05, rz), (0.10, 0.14, 0.32), WOOD_MID, mat="wood")
+    # ridge
+    b.plate((0, base_y + courses * step_y + 0.02, 0), (5.7, 0.20, 1.70), ROOF_D)
+    b.box((0, base_y + courses * step_y + 0.20, 0), (5.3, 0.24, 0.38), shift(rgba(ROOF_C), 1.05), mat="surface")
+    b.plate((0, base_y + courses * step_y + 0.325, 0), (5.36, 0.05, 0.44), shift(rgba(ROOF_D), 1.10))
+    for sx in (-2.55, 2.55):
+        b.box((sx, base_y + courses * step_y + 0.16, 0), (0.26, 0.26, 0.62), ROOF_C, mat="surface")
+    # chimney on the back slope
+    b.box((1.95, 5.52, 1.72), (0.36, 0.66, 0.36), STONE, mat="surface")
+    b.box((1.95, 5.88, 1.72), (0.46, 0.09, 0.46), ROOF_C, mat="surface")
+    # ridge-end finials (a little grander than level 1)
+    for sx in (-2.85, 2.85):
+        b.box((sx, base_y + courses * step_y + 0.30, 0), (0.16, 0.44, 0.16), WOOD_DARK, mat="wood")
+        b.sphere((sx, base_y + courses * step_y + 0.58, 0), 0.11, WARM_HI, mat="emissive_warm", seg=6, rings=3)
+
+    # --- eave bulb strings (front + both sides) ---------------------------
+    for i in range(17):
+        b.sphere((-3.40 + i * 0.425, 4.74, -2.94), 0.072, WARM_HI, mat="emissive_warm", seg=6, rings=3)
+    for sx in (-3.94, 3.94):
+        for i in range(11):
+            b.sphere((sx, 4.74, -2.10 + i * 0.42), 0.072, WARM_HI, mat="emissive_warm", seg=6, rings=3)
+
+    b.mirror_z()
+    b.normalize((8.0, None, 6.0))
+    return b
+
+
 # ============================================================= SNACK STALL ===
 def build_snack_stall() -> ModelBuilder:
     """Authored facing +Z: counter in front, goods shelf right behind it, and a
@@ -1427,6 +1734,15 @@ BUILDS = [
                        "and rafter ends, wooden signboard with warm backlight above the entrance, "
                        "3 entrance steps (+Z side), warm emissive windows, eave bulb strings, "
                        "flower boxes, bench and crates on the wooden deck.",
+    }),
+    ("reststop_main_lv2", build_reststop_main_lv2, {
+        "role": "rest stop main building - level 2", "footprint_m": [8.0, 6.0], "footprint_tiles": [4, 3],
+        "level": 2,
+        "description": "Two-storey upgrade of reststop_main on the identical 4x3-tile footprint: timber balcony "
+                       "across the front with railing, guest tables and warm lanterns, a big lit signboard hung on "
+                       "the railing, an open-tread external stair on the -X flank, a plaster + timber upper "
+                       "storey with a lit sliding door, and a 7-course stepped tile roof with eave bulbs "
+                       "and hanging lanterns.",
     }),
     ("snack_stall", build_snack_stall, {
         "role": "snack stall", "footprint_m": [4.0, 4.0], "footprint_tiles": [2, 2],

@@ -149,7 +149,7 @@ def save_png(rgba, path):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    names = ["reststop_main", "snack_stall", "car_sedan", "parking_tile",
+    names = ["reststop_main", "reststop_main_lv2", "snack_stall", "car_sedan", "parking_tile",
              "car_bus", "car_suv", "tree_pine", "tree_autumn", "gazebo",
              "road_tile", "grass_tile", "props_streetlamp", "props_bench",
              "npc_traveler", "npc_driver", "npc_hiker", "npc_office"]

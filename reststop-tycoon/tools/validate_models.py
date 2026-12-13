@@ -48,6 +48,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SPEC = {
     # name: expected (x, y, z) full extents in metres; None = only checked positive
     "reststop_main": (8.0, None, 6.0),
+    "reststop_main_lv2": (8.0, None, 6.0),   # same 4x3-tile footprint, taller
     "snack_stall": (4.0, None, 4.0),
     "car_sedan": (1.6, 1.4, 3.4),
     "parking_tile": (2.0, None, 4.0),
@@ -75,7 +76,11 @@ NPC_HEIGHT_M = (1.15, 1.35)
 NPC_FOOTPRINT_MAX = (0.95, 0.85)   # (x, z) in metres
 
 # footprints that must land on the 2.0 m tile grid
-TILE_MODELS = ("reststop_main", "snack_stall", "parking_tile", "gazebo", "road_tile", "grass_tile")
+TILE_MODELS = ("reststop_main", "reststop_main_lv2", "snack_stall", "parking_tile", "gazebo",
+               "road_tile", "grass_tile")
+
+# an upgraded model must stand taller than the level it replaces (3차 배치)
+HEIGHT_GT = {"reststop_main_lv2": "reststop_main"}
 
 
 def read_glb(path: str):
@@ -276,15 +281,38 @@ def audit_data_refs():
     refs = []
     for group in ("vehicles", "facilities", "npcs"):
         for key, entry in data.get(group, {}).items():
-            for field in ("model", "sprite"):
-                if field in entry:
-                    refs.append((f"{group}.{key}.{field}", entry[field]))
+            if not isinstance(entry, dict):
+                continue
+            # a facility may carry per-level visuals (level_1 / level_2 ...)
+            targets = [(f"{group}.{key}", entry)]
+            targets += [(f"{group}.{key}.{sub_key}", sub)
+                        for sub_key, sub in entry.items()
+                        if isinstance(sub, dict) and ("model" in sub or "sprite" in sub)]
+            for label, sub in targets:
+                for field in ("model", "sprite"):
+                    if field in sub:
+                        refs.append((f"{label}.{field}", sub[field]))
     missing = [p for _, p in refs if not os.path.exists(os.path.join(ROOT, p))]
     for name, rel in refs:
         if not os.path.exists(os.path.join(ROOT, rel)):
             errors.append(f"game_data: {name} -> {rel} not found")
     info["refs"] = len(refs)
     info["missing"] = missing
+
+    # level_2 deltas must add up to the absolute values it declares
+    for key, entry in data.get("facilities", {}).items():
+        if not isinstance(entry, dict):
+            continue
+        l1, l2 = entry.get("level_1"), entry.get("level_2")
+        if not isinstance(l1, dict) or not isinstance(l2, dict):
+            continue
+        if {"seats", "seats_delta"} <= set(l1) | set(l2) and "seats" in l1 and "seats_delta" in l2:
+            if l1["seats"] + l2["seats_delta"] != l2.get("seats", l1["seats"] + l2["seats_delta"]):
+                errors.append(f"game_data: facilities.{key}.level_2 seats_delta does not match seats")
+        if "serve_sec_per_customer" in l1 and "service_time_delta_sec" in l2:
+            want = l1["serve_sec_per_customer"] + l2["service_time_delta_sec"]
+            if abs(want - l2.get("serve_sec_per_customer", want)) > 1e-6:
+                errors.append(f"game_data: facilities.{key}.level_2 service_time_delta_sec does not match")
 
     try:
         from PIL import Image
@@ -326,6 +354,22 @@ def main():
               f"{e[0]:5.2f} {e[1]:5.2f} {e[2]:5.2f}  {status}")
         for err in errors:
             print(f"    !! {err}")
+
+    # an upgraded model must stand taller than the level it replaces
+    for child, base in HEIGHT_GT.items():
+        ci = report["models"].get(child, {}).get("info")
+        bi = report["models"].get(base, {}).get("info")
+        if not ci or not bi:
+            continue
+        ch, bh = ci["extents"][1], bi["extents"][1]
+        if ch <= bh:
+            msg = f"{child}: height {ch:.3f} m is not taller than {base} ({bh:.3f} m)"
+            report["models"][child]["errors"].append(msg)
+            report["errors"] += 1
+            print(f"    !! {msg}")
+        else:
+            print(f"{child:16s} height {ch:.2f} m > {base} {bh:.2f} m  OK")
+
     data_errors, data_info = audit_data_refs()
     report["data_refs"] = {"info": data_info, "errors": data_errors}
     report["errors"] += len(data_errors)

@@ -22,6 +22,21 @@
         480.0
       ]
     },
+    "reststop_main_lv2": {
+      "file": "assets/web_sprites/reststop_main_lv2.png",
+      "size_px": 768,
+      "bbox_m": [
+        8.0,
+        6.9,
+        6.0
+      ],
+      "camera_dist_m": 23.691,
+      "px_per_m": 53.02,
+      "ground_anchor_px": [
+        384.0,
+        512.1
+      ]
+    },
     "snack_stall": {
       "file": "assets/web_sprites/snack_stall.png",
       "size_px": 768,

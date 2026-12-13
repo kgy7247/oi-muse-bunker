@@ -1,6 +1,6 @@
 {
   "schema": "reststop-tycoon/game_data",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "updated": "2026-12-14",
   "title": "시골 휴게소 힐링 타이쿤",
   "note": "차량·시설·손님 수치입니다. 웹 수치 루프에서 그대로 읽어 쓰고, 밸런스는 이 파일만 고쳐서 조정하세요. 모든 시간은 초, 금액은 원(KRW), 거리는 m입니다.",
@@ -91,8 +91,21 @@
         "menu_price_max": 9000,
         "upkeep_per_day": 20000
       },
+      "level_2": {
+        "display_name": "휴게소 본관 2레벨",
+        "model": "assets/models/reststop_main_lv2.glb",
+        "sprite": "assets/web_sprites/reststop_main_lv2.png",
+        "footprint_tiles": [4, 3],
+        "upgrade_cost": 180000,
+        "seats_delta": 6,
+        "seats": 18,
+        "service_time_delta_sec": -1.0,
+        "serve_sec_per_customer": 5.0,
+        "balcony_seats": 6,
+        "visual_note": "1레벨과 같은 4×3타일 발자국(8.00×6.00 m)에 2층 증축 — 전면 목재 발코니(난간·손님 테이블·등롱)와 확장 간판, -X 측면 외부 계단, 7단 기와지붕. 교체가 아니라 외관 스왑으로 쓰세요."
+      },
       "upgrades": [
-        { "level": 2, "cost": 180000, "effect": "좌석 +6, 응대 시간 -1초" },
+        { "level": 2, "cost": 180000, "effect": "좌석 +6, 응대 시간 -1초", "visual": "level_2" },
         { "level": 3, "cost": 420000, "effect": "좌석 +8, 메뉴 단가 +15%, 응대 시간 -1초" }
       ]
     },

@@ -57,6 +57,63 @@
       "errors": [],
       "warnings": []
     },
+    "reststop_main_lv2": {
+      "info": {
+        "generator": "reststop-tycoon glb_builder (hand-written glTF 2.0)",
+        "bytes": 1053268,
+        "triangles": 7940,
+        "vertices": 23820,
+        "materials": [
+          "M_EmissiveWarm",
+          "M_EmissiveWindow",
+          "M_Surface",
+          "M_Wood"
+        ],
+        "meshes": [
+          "reststop_main_lv2_surface",
+          "reststop_main_lv2_wood",
+          "reststop_main_lv2_emissive_window",
+          "reststop_main_lv2_emissive_warm"
+        ],
+        "extensionsUsed": [
+          "KHR_materials_emissive_strength"
+        ],
+        "bbox_min": [
+          -4.0,
+          0.0,
+          -3.0
+        ],
+        "bbox_max": [
+          4.0,
+          6.9,
+          3.0
+        ],
+        "extents": [
+          8.0,
+          6.9,
+          6.0
+        ],
+        "pygltflib": "ok",
+        "trimesh": {
+          "geometries": 4,
+          "faces": 7940,
+          "empty_geometries": 0,
+          "bounds_min": [
+            -4.0,
+            0.0,
+            -3.0
+          ],
+          "bounds_max": [
+            4.0,
+            6.9,
+            3.0
+          ],
+          "has_vertex_colors": false
+        }
+      },
+      "errors": [],
+      "warnings": []
+    },
     "snack_stall": {
       "info": {
         "generator": "reststop-tycoon glb_builder (hand-written glTF 2.0)",
@@ -933,7 +990,7 @@
   },
   "data_refs": {
     "info": {
-      "refs": 26,
+      "refs": 28,
       "missing": [],
       "png_checked": true
     },
