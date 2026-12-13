@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>오이·뮤즈 네온 벙커</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#07060f">
+<meta name="description" content="한 손 방치형 2인 콤비 디펜스 — 오이와 뮤즈가 네온 벙커를 지킨다.">
+<link rel="stylesheet" href="css/style.css">
+<script>
+  // diagnostics first: any runtime error becomes visible on the page and readable by tools
+  window.__errs = [];
+  window.__showErr = function (msg) {
+    window.__errs.push(String(msg));
+    var box = document.getElementById('errbox');
+    if (!box) return;
+    box.classList.remove('hidden');
+    box.textContent = window.__errs.slice(0, 4).join('\n');
+  };
+  window.addEventListener('error', function (e) {
+    window.__showErr((e.message || 'error') + ' @' + (e.filename || '').split('/').pop() + ':' + (e.lineno || 0));
+  });
+  window.addEventListener('unhandledrejection', function (e) {
+    window.__showErr('promise: ' + (e.reason && e.reason.message ? e.reason.message : e.reason));
+  });
+</script>
+</head>
+<body>
+<div id="app">
+
+  <header id="hud">
+    <div class="hud-top">
+      <div class="wave-chip">
+        <span class="lbl">웨이브</span>
+        <b id="waveNum">1</b>
+      </div>
+      <div class="hud-btns">
+        <button id="btnSound" class="ico" type="button" aria-label="소리 켜기/끄기">🔊</button>
+        <button id="btnSpeed" class="ico speed" type="button" aria-label="게임 속도">×1</button>
+      </div>
+    </div>
+    <div class="coin-row">
+      <span class="coin-ico" aria-hidden="true">🪙</span>
+      <b id="coins">0</b>
+      <span class="coin-lbl">코인</span>
+      <span id="bestInfo" class="best-info">최고 1</span>
+    </div>
+    <div class="bars">
+      <div class="bar bunker"><i id="bunkerFill"></i><span id="bunkerTxt">벙커 100 / 100</span></div>
+      <div class="bar oi"><i id="oiFill"></i><span id="oiTxt">오이 60 / 60</span></div>
+    </div>
+  </header>
+
+  <main id="stage">
+    <canvas id="cv" width="520" height="560"></canvas>
+    <div id="bossbar" class="hidden">
+      <div class="boss-name">먹통대왕</div>
+      <div class="boss-track"><i id="bossFill"></i></div>
+    </div>
+    <div id="bubbles"></div>
+    <div id="toasts"></div>
+    <div id="banner"></div>
+  </main>
+
+  <section id="skills" aria-label="스킬">
+    <button class="skill s1" data-skill="0" type="button">
+      <span class="sk-emoji">🥒</span>
+      <span class="sk-name">오이 절임 폭탄</span>
+      <span class="sk-cd"></span>
+    </button>
+    <button class="skill s2" data-skill="1" type="button">
+      <span class="sk-emoji">✨</span>
+      <span class="sk-name">뮤즈 프롬프트 빔</span>
+      <span class="sk-cd"></span>
+    </button>
+    <button class="skill s3" data-skill="2" type="button">
+      <span class="sk-emoji">👑</span>
+      <span class="sk-name">건엽 방장 명령</span>
+      <span class="sk-cd"></span>
+    </button>
+  </section>
+
+  <section id="upgrades" aria-label="강화">
+    <div class="up-head">
+      <span>강화</span>
+      <span class="up-hint">꾹 누르면 연속 강화</span>
+    </div>
+    <div class="up-grid">
+      <button class="up" data-up="oiAtk" type="button">
+        <span class="up-name">오이 공격</span><span class="up-lv">Lv.0</span><span class="up-cost">🪙 10</span>
+      </button>
+      <button class="up" data-up="oiHp" type="button">
+        <span class="up-name">오이 체력</span><span class="up-lv">Lv.0</span><span class="up-cost">🪙 10</span>
+      </button>
+      <button class="up" data-up="museAtk" type="button">
+        <span class="up-name">뮤즈 공격</span><span class="up-lv">Lv.0</span><span class="up-cost">🪙 10</span>
+      </button>
+      <button class="up" data-up="museSpd" type="button">
+        <span class="up-name">뮤즈 공속</span><span class="up-lv">Lv.0</span><span class="up-cost">🪙 10</span>
+      </button>
+      <button class="up" data-up="bunkerHp" type="button">
+        <span class="up-name">벙커 장갑</span><span class="up-lv">Lv.0</span><span class="up-cost">🪙 10</span>
+      </button>
+      <button class="up" data-up="bunkerFix" type="button">
+        <span class="up-name">벙커 수리</span><span class="up-lv">수리</span><span class="up-cost">🪙 10</span>
+      </button>
+      <button class="up" data-up="coinGain" type="button">
+        <span class="up-name">코인 획득</span><span class="up-lv">Lv.0</span><span class="up-cost">🪙 10</span>
+      </button>
+      <button class="up toggle" data-up="autoBuy" type="button">
+        <span class="up-name">자동 강화</span><span class="up-lv">꺼짐</span><span class="up-cost">자동 구매</span>
+      </button>
+      <button class="up toggle on" data-up="autoSkill" type="button">
+        <span class="up-name">자동 스킬</span><span class="up-lv">켜짐</span><span class="up-cost">자동 발동</span>
+      </button>
+    </div>
+  </section>
+
+  <div id="modal" class="hidden">
+    <div class="modal-card">
+      <h2 id="modalTitle">자리를 비운 동안</h2>
+      <p id="modalBody">오이가 코인을 모아뒀어요.</p>
+      <div id="modalReward">0</div>
+      <button id="modalOk" type="button">받기</button>
+    </div>
+  </div>
+
+  <div id="errbox" class="hidden"></div>
+</div>
+
+<script src="js/sprites-data.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
