@@ -438,7 +438,7 @@ def main():
     print(p)
 
     # ---- proposal: two warm omni pools (NOT in the shipped rig — 후보안) ------
-    # G안 (보고용 후보값): 가로등 1.00 / 3.2 m · 본관 처마 0.65 / 3.0 m (2개, 옴니 예算 6개 이내)
+    # G안 (보고용 후보값): 가로등 1.00 / 3.2 m · 본관 처마 0.65 / 3.0 m (2개, 옴니 예산 6개 이내)
     omni = [((1.60, 3.15, 5.60), 1.00, 3.2, hex_lin("#ffb26b")),     # street lamp head
             ((0.00, 2.70, -0.15), 0.65, 3.0, hex_lin("#ffb98a"))]    # hall entrance eaves
     prop, _, prop_em, prop_proj = render(scene, preset("night"), CAM["target"], CAM["dist"],
