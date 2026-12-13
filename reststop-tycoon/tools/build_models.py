@@ -50,6 +50,17 @@ RED_AWN = "#c14a30"
 CREAM_AWN = "#f0e0be"
 GLASS_DARK = "#2b3b4f"
 INK = "#3a2a1c"
+# 5차 배치 부속 건물: 청회색 슬레이트 · 강판 지붕 · 페인트 마감
+SLATE_A = "#5f6c78"
+SLATE_B = "#4e5a65"
+SLATE_C = "#71808c"
+SLATE_D = "#3f4a54"
+STEEL_A = "#7d848b"
+STEEL_B = "#6a727a"
+STEEL_C = "#8d959c"
+PAINT_M = "#3f6fa8"   # 남자 픽토그램 판
+PAINT_W = "#b24f6f"   # 여자 픽토그램 판
+TILE_WHITE = "#e2ddcf"
 
 
 # ------------------------------------------------------------------ helpers --
@@ -1726,6 +1737,311 @@ def build_npc_office() -> ModelBuilder:
     return b
 
 
+# ============================================================ ANNEX (5차) ==
+def _annex_door(b: ModelBuilder, cx: float, z: float, w: float, h: float,
+                leaf: str, panel: str, knobs: bool = True, frame: str = WOOD_MID) -> None:
+    """A framed door on a +Z wall, standing a little proud of `z`."""
+    for sx in (-1, 1):
+        b.box((cx + sx * (w / 2 + 0.04), h / 2 + 0.05, z + 0.015), (0.075, h + 0.10, 0.06), frame, mat="wood")
+    b.box((cx, h + 0.05, z + 0.015), (w + 0.15, 0.09, 0.06), frame, mat="wood")
+    b.box((cx, h / 2 + 0.03, z), (w, h, 0.05), leaf, mat="wood")
+    # two recessed panels + a kick plate
+    for py, ph in ((h * 0.70, h * 0.34), (h * 0.32, h * 0.30)):
+        b.box((cx, py + ph / 2, z + 0.027), (w * 0.70, ph, 0.006), panel, mat="wood")
+    b.box((cx, 0.16, z + 0.028), (w * 0.86, 0.14, 0.008), "#5a5f63", mat="surface")
+    if knobs:
+        b.box((cx + w * 0.34, h * 0.52, z + 0.05), (0.05, 0.05, 0.05), "#b9a471", mat="surface")
+
+
+def _pictogram(b: ModelBuilder, cx: float, cy: float, z: float, plate: str, woman: bool) -> None:
+    """Men / women door sign: a coloured plate with a white block figure."""
+    b.box((cx, cy, z), (0.38, 0.34, 0.03), "#2f3237", mat="surface")
+    b.box((cx, cy, z + 0.018), (0.34, 0.30, 0.02), plate, mat="surface")
+    w = "#f6f2e8"
+    zz = z + 0.031
+    # head
+    b.box((cx, cy + 0.088, zz), (0.072, 0.072, 0.010), w, mat="surface")
+    if woman:
+        b.box((cx, cy + 0.034, zz), (0.078, 0.052, 0.010), w, mat="surface")
+        for sx in (-1, 1):
+            b.box((cx + sx * 0.036, cy - 0.028, zz), (0.076, 0.095, 0.010), w, mat="surface",
+                  rot=rot_matrix(0, 0, -sx * 13))
+            b.box((cx + sx * 0.021, cy - 0.086, zz), (0.028, 0.048, 0.010), w, mat="surface")
+            b.box((cx + sx * 0.070, cy + 0.020, zz), (0.024, 0.070, 0.010), w, mat="surface",
+                  rot=rot_matrix(0, 0, -sx * 8))
+    else:
+        b.box((cx, cy + 0.014, zz), (0.088, 0.086, 0.010), w, mat="surface")
+        for sx in (-1, 1):
+            b.box((cx + sx * 0.064, cy + 0.020, zz), (0.026, 0.072, 0.010), w, mat="surface")
+            b.box((cx + sx * 0.028, cy - 0.072, zz), (0.030, 0.078, 0.010), w, mat="surface")
+
+
+def _annex_dot(b: ModelBuilder, cx: float, cy: float, z: float, r: float, color, mat: str) -> None:
+    """Flat pixel dot (a thin box) used for pictogram heads / bulbs."""
+    b.box((cx, cy, z), (r * 2, r * 2, 0.010), color, mat=mat)
+
+
+def build_restroom() -> ModelBuilder:
+    """Public restroom annex (뮤즈 5차 배치). Footprint exactly 2.00 x 2.00 m (1x1 tile).
+
+    Two stalls, two doors on the +Z front with a men/woman pictogram plate over
+    each, a blue-grey slate roof that reads apart from the main hall's warm tiles,
+    an eave board + gutter, a louvered vent window, two warm wall lamps and a small
+    hanging board. Authored facing +Z; only the shared M_Surface / M_Wood /
+    M_EmissiveWindow / M_EmissiveWarm materials are used.
+    """
+    b = ModelBuilder("restroom", front="+Z")
+    WX, ZF, ZB, T = 0.86, 0.78, -0.80, 0.12
+    BASE, TOP = 0.06, 2.22
+
+    # --- footing, floor and entry slabs -----------------------------------
+    b.box((0, 0.03, 0), (1.96, 0.06, 1.96), STONE, mat="surface")
+    b.box((0, 0.066, 0.0), (1.82, 0.014, 1.82), "#b6b0a2", mat="surface")
+    for sx in (-0.42, 0.42):
+        b.box((sx, 0.028, 0.90), (0.70, 0.056, 0.16), STONE, mat="surface")
+        b.box((sx, 0.006, 0.965), (0.66, 0.040, 0.07), "#a8a193", mat="surface")
+
+    # --- walls: plaster shell, two door openings in the front -------------
+    wh = TOP - BASE
+    wy = BASE + wh / 2
+    b.box((0, wy, ZB), (WX * 2, wh, T), PLASTER, mat="surface")
+    b.box((-WX, wy, -0.01), (T, wh, 1.60), PLASTER_SH, mat="surface")
+    b.box((WX, wy, -0.01), (T, wh, 1.60), PLASTER_SH, mat="surface")
+    b.box((-0.78, wy, ZF), (0.16, wh, T), PLASTER, mat="surface")
+    b.box((0.0, wy, ZF), (0.28, wh, T), PLASTER, mat="surface")
+    b.box((0.78, wy, ZF), (0.16, wh, T), PLASTER, mat="surface")
+    b.box((0, 1.98, ZF), (1.72, 0.36, T), PLASTER, mat="surface")
+    # --- white tiled wainscot on back / sides / front piers ---------------
+    b.box((0, 0.52, ZB - T / 2 - 0.012), (1.72, 0.92, 0.024), TILE_WHITE, mat="surface")
+    for sx in (-WX - T / 2 - 0.012, WX + T / 2 + 0.012):
+        b.box((sx, 0.52, -0.01), (0.024, 0.92, 1.60), TILE_WHITE, mat="surface")
+    for (fx, fw) in ((-0.78, 0.16), (0.0, 0.28), (0.78, 0.16)):
+        b.box((fx, 0.52, ZF + T / 2 + 0.012), (fw, 0.92, 0.024), TILE_WHITE, mat="surface")
+    for i in range(4):
+        ty = 0.20 + i * 0.23
+        b.box((0, ty, ZB - T / 2 - 0.026), (1.72, 0.012, 0.006), "#c3bdad", mat="surface")
+        for sx in (-WX - T / 2 - 0.026, WX + T / 2 + 0.026):
+            b.box((sx, ty, -0.01), (0.006, 0.012, 1.60), "#c3bdad", mat="surface")
+        for (fx, fw) in ((-0.78, 0.16), (0.0, 0.28), (0.78, 0.16)):
+            b.box((fx, ty, ZF + T / 2 + 0.026), (fw, 0.012, 0.006), "#c3bdad", mat="surface")
+
+    # --- corner posts + top plate ring ------------------------------------
+    for (px, pz) in ((-WX - 0.02, ZB - 0.02), (WX + 0.02, ZB - 0.02),
+                     (-WX - 0.02, ZF + 0.02), (WX + 0.02, ZF + 0.02)):
+        b.box((px, wy, pz), (0.16, wh + 0.04, 0.16), WOOD_DARK, mat="wood")
+    b.box((0, TOP + 0.03, 0), (1.86, 0.10, 1.80), WOOD_MID, mat="wood")
+
+    # --- two doors + pictogram plates -------------------------------------
+    for sx, plate, woman in ((-0.42, PAINT_M, False), (0.42, PAINT_W, True)):
+        _annex_door(b, sx, ZF + T / 2 + 0.01, 0.56, 1.74, "#9a8b72", "#87795f")
+        # small lit window in the door leaf so the door reads at dusk
+        b.box((sx, 1.48, ZF + T / 2 + 0.034), (0.30, 0.28, 0.010), LANTERN, mat="emissive_window")
+        b.box((sx, 1.48, ZF + T / 2 + 0.042), (0.34, 0.32, 0.010), WOOD_MID, mat="wood")
+        b.box((sx, 1.48, ZF + T / 2 + 0.048), (0.28, 0.26, 0.010), LANTERN, mat="emissive_window")
+        _pictogram(b, sx, 1.99, ZF + T / 2 + 0.02, plate, woman)
+
+    # --- name board on the front eave, above the doors --------------------
+    for sx in (-0.34, 0.34):
+        b.box((sx, 2.42, 0.995), (0.04, 0.20, 0.04), WOOD_DARK, mat="wood")
+    b.box((0, 2.56, 0.99), (0.94, 0.24, 0.05), WOOD_DARK, mat="wood")
+    b.box((0, 2.56, 1.019), (0.82, 0.15, 0.02), CREAM, mat="surface")
+    for bx in (-0.26, 0.0, 0.26):
+        b.box((bx, 2.58, 1.031), (0.14, 0.045, 0.010), INK, mat="surface")
+        b.box((bx, 2.53, 1.031), (0.10, 0.030, 0.010), INK, mat="surface")
+
+    # (the door windows carry most of the light; the two wall lamps are the
+    # "벽등(발광)" detail Muz asked for, kept small so the signs stay readable)
+
+    # --- warm wall lamps on the front piers --------------------------------
+    for sx in (-0.78, 0.78):
+        b.box((sx, 1.84, ZF + T / 2 + 0.03), (0.14, 0.22, 0.06), WOOD_DARK, mat="wood")
+        b.box((sx, 1.82, ZF + T / 2 + 0.070), (0.075, 0.10, 0.05), LANTERN, mat="emissive_warm")
+        b.box((sx, 1.955, ZF + T / 2 + 0.055), (0.18, 0.03, 0.12), WOOD_DEEP, mat="wood")
+    # --- louvered vent window (back + -X side) ----------------------------
+    b.box((0.10, 1.70, ZB - T / 2 - 0.004), (0.46, 0.30, 0.010), WARM_HI, mat="emissive_window")
+    for i in range(4):
+        b.box((0.10, 1.585 + i * 0.075, ZB - T / 2 - 0.022), (0.50, 0.036, 0.030), STEEL_B, mat="surface")
+    b.box((-WX - T / 2 - 0.004, 1.64, -0.50), (0.010, 0.20, 0.26), WARM_HI, mat="emissive_window")
+    for i in range(3):
+        b.box((-WX - T / 2 - 0.022, 1.575 + i * 0.048, -0.50), (0.030, 0.028, 0.30), STEEL_B, mat="surface")
+
+    # --- gutter + downpipe on the -X flank --------------------------------
+    b.box((0, 2.26, 1.03), (1.98, 0.05, 0.06), STEEL_B, mat="surface")
+    b.cylinder((-0.985, 1.12, 0.72), 0.035, 2.16, STEEL_B, mat="surface", axis="y", seg=8)
+    b.box((-0.94, 2.24, 0.72), (0.09, 0.05, 0.05), STEEL_B, mat="surface")
+
+    # --- slate roof: 6 stepped courses, slate joints + course lips --------
+    base_y, step_y = 2.26, 0.105
+    courses = 6
+    for i in range(courses):
+        y = base_y + i * step_y
+        sx = 2.00 - i * 0.17
+        sz = 2.00 - i * 0.33
+        col = shift(rgba(SLATE_A if i % 2 == 0 else SLATE_B), 1.0 + 0.02 * (i % 2))
+        b.plate((0, y + 0.055, 0), (sx, 0.10, sz), col)
+        # slate joints every 0.50 m + a darker rim all round
+        n_j = max(2, int(round(sx / 0.50)))
+        for j in range(1, n_j):
+            jx = -sx / 2 + j * (sx / n_j)
+            b.plate((jx, y + 0.060, 0), (0.020, 0.09, sz * 0.99), shift(rgba(SLATE_D), 0.98))
+        for lz in (-sz / 2 + 0.035, sz / 2 - 0.035):
+            b.plate((0, y + 0.045, lz), (sx * 0.99, 0.04, 0.07), SLATE_D)
+        if i == 0:
+            b.box((0, y + 0.005, -sz / 2 - 0.01), (sx + 0.04, 0.14, 0.05), WOOD_DEEP, mat="wood")
+            b.box((0, y + 0.005, sz / 2 + 0.01), (sx + 0.04, 0.14, 0.05), WOOD_DEEP, mat="wood")
+            b.box((-sx / 2 - 0.01, y + 0.005, 0), (0.05, 0.14, sz + 0.04), WOOD_DEEP, mat="wood")
+            b.box((sx / 2 + 0.01, y + 0.005, 0), (0.05, 0.14, sz + 0.04), WOOD_DEEP, mat="wood")
+            for k in range(7):
+                rx = -0.86 + k * 0.287
+                for rz in (-sz / 2 - 0.03, sz / 2 + 0.03):
+                    b.box((rx, y - 0.045, rz), (0.08, 0.09, 0.22), WOOD_MID, mat="wood")
+    ridge_y = base_y + courses * step_y
+    b.box((0, ridge_y + 0.005, 0), (1.18, 0.07, 0.30), SLATE_D, mat="surface")
+    # vent stack on the back slope
+    b.box((0.46, ridge_y - 0.10, -0.42), (0.11, 0.22, 0.11), STEEL_B, mat="surface")
+    b.box((0.46, ridge_y + 0.01, -0.42), (0.17, 0.04, 0.17), STEEL_C, mat="surface")
+
+    b.normalize((2.0, None, 2.0))
+    return b
+
+
+def build_storage() -> ModelBuilder:
+    """Storage shed annex (뮤즈 5차 배치). Footprint exactly 4.00 x 2.00 m (2x1 tiles).
+
+    One wide sliding door on the +Z front, plank + painted-steel walls, a ribbed
+    steel gable roof whose front eave shelters the loading apron, and the props
+    뮤즈 asked for — stacked crates, two drums and a handcart (the forklift is held
+    for the level-2 upgrade). Uses only the shared M_Surface / M_Wood /
+    M_EmissiveWindow / M_EmissiveWarm materials.
+    """
+    b = ModelBuilder("storage", front="+Z")
+    WX, ZF, ZB, T = 1.90, 0.42, -0.98, 0.12
+    BASE, TOP = 0.05, 2.28
+
+    # --- footing + apron --------------------------------------------------
+    b.box((0, 0.025, 0), (3.96, 0.05, 1.96), STONE, mat="surface")
+    b.box((0, 0.055, 0.70), (3.80, 0.020, 0.56), "#a8a294", mat="surface")   # concrete apron
+
+    # --- walls: weathered plank shell -------------------------------------
+    wh = TOP - BASE
+    wy = BASE + wh / 2
+    b.box((0, wy, ZB), (WX * 2, wh, T), "#8a7a63", mat="wood")
+    b.box((-WX, wy, -0.28), (T, wh, 1.40), "#8a7a63", mat="wood")
+    b.box((WX, wy, -0.28), (T, wh, 1.40), "#8a7a63", mat="wood")
+    # door opening x = -0.19 .. 1.23 (door 1.42 m wide, centre 0.52)
+    b.box((-1.045, wy, ZF), (1.71, wh, T), "#8a7a63", mat="wood")
+    b.box((1.565, wy, ZF), (0.67, wh, T), "#8a7a63", mat="wood")
+    b.box((0.52, 2.17, ZF), (1.42, 0.22, T), "#8a7a63", mat="wood")
+    # horizontal plank seams + vertical steel straps
+    for i in range(6):
+        py = 0.22 + i * 0.34
+        b.box((0, py, ZB - T / 2 - 0.008), (3.80, 0.020, 0.016), "#5f5342", mat="wood")
+        for sx in (-WX - T / 2 - 0.008, WX + T / 2 + 0.008):
+            b.box((sx, py, -0.28), (0.016, 0.020, 1.40), "#5f5342", mat="wood")
+    for sx in (-1.86, -1.02, 1.60, 1.86):
+        b.box((sx, wy - 0.02, ZF + T / 2 + 0.012), (0.055, wh, 0.024), STEEL_B, mat="surface")
+    # corner posts + top plate
+    for (px, pz) in ((-WX - 0.02, ZB - 0.02), (WX + 0.02, ZB - 0.02),
+                     (-WX - 0.02, ZF + 0.02), (WX + 0.02, ZF + 0.02)):
+        b.box((px, wy, pz), (0.14, wh + 0.04, 0.14), STEEL_B, mat="surface")
+    b.box((0, TOP - 0.06, -0.24), (3.86, 0.10, 1.30), WOOD_DARK, mat="wood")
+
+    # --- sliding door + rail + high window --------------------------------
+    b.box((0.52, 2.02, ZF + T / 2 + 0.00), (1.56, 0.10, 0.08), STEEL_B, mat="surface")   # rail
+    for rx in (-0.16, 1.20):
+        b.box((rx, 1.96, ZF + T / 2 + 0.055), (0.10, 0.10, 0.10), STEEL_A, mat="surface")  # rollers
+    b.box((0.52, 0.95, ZF + T / 2 + 0.03), (1.42, 1.86, 0.05), "#5d6f6a", mat="surface")
+    for i in range(3):
+        b.box((-0.19 + 0.36 + i * 0.42, 0.95, ZF + T / 2 + 0.06), (0.05, 1.80, 0.020), "#6d8079", mat="surface")
+    b.box((0.52, 1.55, ZF + T / 2 + 0.062), (0.96, 0.42, 0.020), "#546561", mat="surface")
+    for i, wx in enumerate((0.20, 0.52, 0.84)):
+        b.box((wx, 1.55, ZF + T / 2 + 0.075), (0.22, 0.30, 0.012), LANTERN, mat="emissive_window")
+    b.box((0.52, 0.18, ZF + T / 2 + 0.062), (1.42, 0.14, 0.020), "#464d4a", mat="surface")
+    b.box((1.12, 1.00, ZF + T / 2 + 0.08), (0.07, 0.26, 0.06), "#c2b183", mat="surface")   # handle
+    b.box((-1.02, 1.76, ZF + T / 2 + 0.012), (0.54, 0.34, 0.02), WARM_HI, mat="emissive_window")
+    for i in range(4):
+        b.box((-1.02, 1.635 + i * 0.083, ZF + T / 2 + 0.03), (0.58, 0.032, 0.03), STEEL_B, mat="surface")
+    # small board above the door
+    b.box((0.52, 2.245, ZF + T / 2 + 0.03), (0.92, 0.22, 0.05), WOOD_DARK, mat="wood")
+    b.box((0.52, 2.245, ZF + T / 2 + 0.062), (0.80, 0.14, 0.02), CREAM, mat="surface")
+    for bx in (0.26, 0.52, 0.78):
+        b.box((bx, 2.255, ZF + T / 2 + 0.076), (0.14, 0.045, 0.010), INK, mat="surface")
+    # wall lamp over the door
+    b.box((1.52, 2.10, ZF + T / 2 + 0.05), (0.13, 0.10, 0.16), WOOD_DARK, mat="wood")
+    b.box((1.52, 2.01, ZF + T / 2 + 0.10), (0.10, 0.11, 0.09), LANTERN, mat="emissive_warm")
+
+    # --- high back + stepped gable fillers under the single-pitch roof ----
+    b.box((0, 2.50, ZB), (3.80, 0.46, T), "#8a7a63", mat="wood")
+    b.box((0, 2.72, ZB), (3.84, 0.06, T + 0.02), WOOD_DARK, mat="wood")
+    for sx in (-WX, WX):
+        for k in range(5):
+            cz = 0.28 - k * 0.28
+            top = 2.40 + k * 0.085
+            b.box((sx, (2.28 + top) / 2, cz), (T, top - 2.28, 0.28), "#83735d", mat="wood")
+
+    # --- corrugated steel single-pitch roof (high at the back) ------------
+    # Six shallow bands make one continuous slope (z +1.02 -> -1.02), and every
+    # 0.25 m a raised rib strip gives the corrugation, so it reads as sheet steel
+    # rather than as tile courses.
+    bands = 6
+    z_hi, z_lo = 1.02, -1.02
+    for i in range(bands):
+        zb = z_hi - (i + 1) * (z_hi - z_lo) / bands
+        zf = z_hi - i * (z_hi - z_lo) / bands
+        cz = (zb + zf) / 2
+        ln = zf - zb
+        yb = 2.38 + i * 0.072
+        b.plate((0, yb, cz), (4.0, 0.06, ln + 0.04), STEEL_A)
+        # low, fine corrugation ridges (same hue, so the roof reads as sheet steel)
+        for r in range(12):
+            rx = -1.83 + r * 0.333
+            b.box((rx, yb + 0.035, cz), (0.038, 0.022, ln + 0.02), shift(rgba(STEEL_A), 1.10), mat="surface")
+    # thin drip line only at the lowest band edge
+    b.plate((0, 2.345, z_hi), (4.0, 0.03, 0.05), shift(rgba(STEEL_B), 0.78))
+    # slope trim at both gable lines (three small steps instead of one big panel)
+    for sx in (-1.995, 1.995):
+        for i in range(bands):
+            zb = z_hi - (i + 1) * (z_hi - z_lo) / bands
+            zf = z_hi - i * (z_hi - z_lo) / bands
+            b.box((sx, 2.38 + i * 0.072 + 0.005, (zb + zf) / 2), (0.03, 0.13, zf - zb), WOOD_DARK, mat="wood")
+    # back flashing, front fascia, gutter + downpipes
+    b.box((0, 2.80, -1.02), (4.06, 0.10, 0.08), STEEL_C, mat="surface")
+    b.box((0, 2.31, 1.04), (4.04, 0.16, 0.06), WOOD_DARK, mat="wood")
+    b.box((0, 2.30, 1.09), (4.06, 0.05, 0.07), STEEL_B, mat="surface")
+    for sx in (-1.99, 1.99):
+        b.cylinder((sx, 1.16, 1.06), 0.035, 2.30, STEEL_B, mat="surface", axis="y", seg=8)
+
+    # --- props: crate stack, two drums, handcart --------------------------
+    # crates (X -1.9 .. -1.2) with visible slats and lids
+    b.box((-1.56, 0.25, 0.70), (0.52, 0.40, 0.44), "#b79a6a", mat="wood")
+    b.box((-1.56, 0.455, 0.70), (0.54, 0.03, 0.46), "#9a7f54", mat="wood")
+    for sy in (0.13, 0.25, 0.37):
+        b.box((-1.56, sy, 0.923), (0.54, 0.055, 0.014), "#836c48", mat="wood")
+    b.box((-1.52, 0.30, 0.70), (0.05, 0.40, 0.46), "#8d7550", mat="wood")
+    b.box((-1.50, 0.60, 0.66), (0.40, 0.30, 0.36), "#a68b60", mat="wood", rot=rot_matrix(0, 14, 0))
+    b.box((-1.50, 0.755, 0.66), (0.42, 0.03, 0.38), "#8d7550", mat="wood", rot=rot_matrix(0, 14, 0))
+    b.box((-1.62, 0.82, 0.72), (0.28, 0.16, 0.26), "#c7b48c", mat="wood", rot=rot_matrix(0, -10, 0))
+    # drums (X -1.05 .. -0.35)
+    for (dx, dz, dc) in ((-1.02, 0.70, "#4f7a4a"), (-0.60, 0.84, "#7a5a3c")):
+        b.cylinder((dx, 0.31, dz), 0.185, 0.52, dc, mat="surface", axis="y", seg=10)
+        for by in (0.17, 0.45):
+            b.cylinder((dx, by, dz), 0.195, 0.045, shift(rgba(dc), 1.22), mat="surface", axis="y", seg=10)
+    # handcart (X 1.25 .. 1.95, apron) — tray, two wheels, pull handle
+    b.box((1.57, 0.28, 0.70), (0.62, 0.08, 0.46), "#b79a6a", mat="wood")
+    b.box((1.57, 0.36, 0.70), (0.56, 0.10, 0.42), "#9a7f54", mat="wood")
+    for rz in (0.50, 0.90):
+        b.box((1.57, 0.47, rz), (0.60, 0.16, 0.05), "#8d7550", mat="wood")
+    for wx in (1.31, 1.83):
+        b.cylinder((wx, 0.15, 0.70), 0.150, 0.06, "#33383c", mat="surface", axis="x", seg=10)
+        b.cylinder((wx, 0.15, 0.70), 0.055, 0.065, "#a9b0b5", mat="surface", axis="x", seg=8)
+    for rz in (0.52, 0.88):
+        b.box((1.90, 0.72, rz), (0.045, 0.62, 0.045), STEEL_B, mat="surface", rot=rot_matrix(-20, 0, 0))
+    b.box((1.94, 1.02, 0.70), (0.045, 0.045, 0.34), STEEL_B, mat="surface")
+
+    b.normalize((4.0, None, 2.0))
+    return b
+
+
 # =================================================================== main ====
 BUILDS = [
     ("reststop_main", build_reststop_main, {
@@ -1835,6 +2151,23 @@ BUILDS = [
         "description": "Chibi business traveller, tallest: navy overcoat with lapels and buttons over a shirt "
                        "and tie, neat dark hair, glasses, leather briefcase in the -X hand and a phone in "
                        "the other. Faces +Z.",
+    }),
+    # --- batch 5: annex buildings ------------------------------------------
+    ("restroom", build_restroom, {
+        "role": "public restroom annex", "footprint_m": [2.0, 2.0], "footprint_tiles": [1, 1],
+        "stalls": 2, "doors": 2,
+        "description": "Public restroom on one 2x2 m tile: two stalls with two framed doors on the +Z front "
+                       "(blue men / rose women pictogram plates), white tiled wainscot, plaster walls, "
+                       "louvered vent window, two warm wall lamps, a hanging board, gutter + downpipe and a "
+                       "4-course blue-grey slate roof that reads apart from the main hall's warm tiles.",
+    }),
+    ("storage", build_storage, {
+        "role": "storage shed annex", "footprint_m": [4.0, 2.0], "footprint_tiles": [2, 1],
+        "doors": 1,
+        "description": "Storage shed on 2x1 tiles: one wide sliding door (+Z) with a rail and rollers, plank "
+                       "walls with steel straps, a high louvered window, a ribbed steel gable roof whose front "
+                       "eave shelters the loading apron, and the props - stacked crates, two drums and a "
+                       "handcart (the forklift is held for the level-2 upgrade).",
     }),
 ]
 

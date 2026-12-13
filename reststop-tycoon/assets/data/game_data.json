@@ -1,6 +1,6 @@
 {
   "schema": "reststop-tycoon/game_data",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "updated": "2026-12-14",
   "title": "시골 휴게소 힐링 타이쿤",
   "note": "차량·시설·손님 수치입니다. 웹 수치 루프에서 그대로 읽어 쓰고, 밸런스는 이 파일만 고쳐서 조정하세요. 모든 시간은 초, 금액은 원(KRW), 거리는 m입니다.",
@@ -125,6 +125,40 @@
         { "level": 2, "cost": 90000, "effect": "재고 +20, 응대 시간 -0.5초" },
         { "level": 3, "cost": 210000, "effect": "재고 +30, 메뉴 단가 +10%" }
       ]
+    },
+    "restroom": {
+      "display_name": "화장실",
+      "model": "assets/models/restroom.glb",
+      "sprite": "assets/web_sprites/restroom.png",
+      "footprint_tiles": [1, 1],
+      "seats": 0,
+      "build_cost": 60000,
+      "repair_cost": 12000,
+      "maintenance_cost_per_day": 2500,
+      "unlock_chapter": 1,
+      "power_use": 0.6,
+      "capacity_users_per_hour": 120,
+      "cleanliness_decay_per_hour": 6,
+      "cleaning_time_min": 30,
+      "complaint_threshold": 40,
+      "satisfaction_bonus": 0.1,
+      "note": "1×1타일(2.00×2.00 m) 부속 건물. 남녀 2칸·문 2개, 청회색 슬레이트 지붕. 청결도는 0~100 스케일로 게임 시간당 cleanliness_decay_per_hour 만큼 떨어지고, cleaning_time_min(게임 분) 짜리 청소 액션으로 회복합니다. complaint_threshold 아래로 내려가면 손님 불만·평판 하락으로 물립니다. 1게임일 = 24게임시간 = 300초(5분) 기준."
+    },
+    "storage": {
+      "display_name": "창고",
+      "model": "assets/models/storage.glb",
+      "sprite": "assets/web_sprites/storage.png",
+      "footprint_tiles": [2, 1],
+      "seats": 0,
+      "build_cost": 45000,
+      "repair_cost": 9000,
+      "maintenance_cost_per_day": 1200,
+      "unlock_chapter": 2,
+      "power_use": 0.4,
+      "storage_capacity": 120,
+      "spoilage_reduction_pct": 25,
+      "restock_speed_bonus_pct": 30,
+      "note": "2×1타일(4.00×2.00 m) 부속 건물. 문 1개 + 박스·드럼통·손수레 소품(지게차는 2레벨 업그레이드 소품으로 보류). storage_capacity 는 재고 단위 수(가판대 하루 재고 40의 3일분), 두 pct 는 0~100 퍼센트입니다."
     },
     "parking": {
       "display_name": "주차면",

@@ -276,6 +276,36 @@
         384.0,
         564.3
       ]
+    },
+    "restroom": {
+      "file": "assets/web_sprites/restroom.png",
+      "size_px": 768,
+      "bbox_m": [
+        2.0,
+        2.944,
+        2.0
+      ],
+      "camera_dist_m": 7.961,
+      "px_per_m": 157.77,
+      "ground_anchor_px": [
+        384.0,
+        543.0
+      ]
+    },
+    "storage": {
+      "file": "assets/web_sprites/storage.png",
+      "size_px": 768,
+      "bbox_m": [
+        4.0,
+        2.85,
+        2.0
+      ],
+      "camera_dist_m": 10.341,
+      "px_per_m": 121.46,
+      "ground_anchor_px": [
+        384.0,
+        505.8
+      ]
     }
   },
   "seamless_tiles": {

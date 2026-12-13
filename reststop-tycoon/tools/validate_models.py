@@ -67,6 +67,9 @@ SPEC = {
     "npc_driver": (None, None, None),
     "npc_hiker": (None, None, None),
     "npc_office": (None, None, None),
+    # --- batch 5: annex buildings -----------------------------------------
+    "restroom": (2.0, None, 2.0),      # 1 x 1 tile
+    "storage": (4.0, None, 2.0),       # 2 x 1 tiles
 }
 TOL = 0.002  # 2 mm
 
@@ -77,7 +80,7 @@ NPC_FOOTPRINT_MAX = (0.95, 0.85)   # (x, z) in metres
 
 # footprints that must land on the 2.0 m tile grid
 TILE_MODELS = ("reststop_main", "reststop_main_lv2", "snack_stall", "parking_tile", "gazebo",
-               "road_tile", "grass_tile")
+               "road_tile", "grass_tile", "restroom", "storage")
 
 # an upgraded model must stand taller than the level it replaces (3차 배치)
 HEIGHT_GT = {"reststop_main_lv2": "reststop_main"}
@@ -333,6 +336,83 @@ def audit_data_refs():
     return errors, info
 
 
+def audit_facility_keys():
+    """5차 배치: the annex buildings' confirmed 1-level key set (뮤즈 167).
+
+    뮤즈 fixed these keys for the web balance loop, so the data file has to carry all
+    of them with usable values, the footprint has to be the tile count the model
+    actually occupies, and neither annex may claim seats. First-level numbers for
+    these two live at the facility's own level (as listed), not under `level_1`.
+    """
+    errors, info = [], {}
+    data_path = os.path.join(ROOT, "assets", "data", "game_data.json")
+    if not os.path.exists(data_path):
+        return ["game_data.json missing for facility key check"], {}
+    data = json.load(open(data_path))
+    fac = data.get("facilities") or {}
+
+    COMMON = ("build_cost", "repair_cost", "maintenance_cost_per_day", "unlock_chapter",
+              "footprint_tiles", "power_use")
+    SPECIFIC = {
+        "restroom": ("capacity_users_per_hour", "cleanliness_decay_per_hour", "cleaning_time_min",
+                     "complaint_threshold", "satisfaction_bonus"),
+        "storage": ("storage_capacity", "spoilage_reduction_pct", "restock_speed_bonus_pct"),
+    }
+    # (min, max) bounds where a range is meaningful; None = unbounded on that side
+    BOUNDS = {
+        "build_cost": (1, None), "repair_cost": (0, None), "maintenance_cost_per_day": (0, None),
+        "unlock_chapter": (1, None), "power_use": (0, 12),
+        "capacity_users_per_hour": (1, None), "cleanliness_decay_per_hour": (0.1, 100),
+        "cleaning_time_min": (0.1, 240), "complaint_threshold": (1, 99),
+        "satisfaction_bonus": (-1, 1), "storage_capacity": (1, None),
+        "spoilage_reduction_pct": (0, 95), "restock_speed_bonus_pct": (0, 200),
+    }
+
+    for key, extra in SPECIFIC.items():
+        entry = fac.get(key)
+        if not isinstance(entry, dict):
+            errors.append(f"facilities.{key} missing")
+            continue
+        report = {}
+        for field in ("display_name", "model", "sprite") + COMMON + extra:
+            if field not in entry:
+                errors.append(f"facilities.{key}: missing {field}")
+        if "seats" not in entry:
+            errors.append(f"facilities.{key}: missing seats")
+        elif entry["seats"] != 0:
+            errors.append(f"facilities.{key}.seats must be 0 (annex buildings seat nobody)")
+        for field, (lo, hi) in BOUNDS.items():
+            if field not in entry:
+                continue
+            val = entry[field]
+            if not isinstance(val, (int, float)) or isinstance(val, bool):
+                errors.append(f"facilities.{key}.{field} is not a number ({val!r})")
+                continue
+            if lo is not None and val < lo:
+                errors.append(f"facilities.{key}.{field} {val} < {lo}")
+            if hi is not None and val > hi:
+                errors.append(f"facilities.{key}.{field} {val} > {hi}")
+            report[field] = val
+        # the declared tile footprint must match the model we actually built
+        tiles = entry.get("footprint_tiles")
+        if not (isinstance(tiles, list) and len(tiles) == 2 and all(isinstance(t, int) and t >= 1 for t in tiles)):
+            errors.append(f"facilities.{key}.footprint_tiles must be [Nx, Nz]")
+        elif key in SPEC:
+            spec = SPEC[key]
+            for axis, tile in zip((0, 2), tiles):
+                if spec[axis] is not None and abs(tile * 2.0 - spec[axis]) > TOL:
+                    errors.append(f"facilities.{key}.footprint_tiles {tiles} does not match "
+                                  f"the {spec[axis]:.2f} m model")
+        # a leftover level_1 copy would let web and Godot numbers drift apart
+        if isinstance(entry.get("level_1"), dict):
+            errors.append(f"facilities.{key}: level_1 block duplicates the confirmed keys "
+                          f"(keep the 1-level numbers at the facility level)")
+        info[key] = report
+
+    # the two annexes must be reachable in the economy, not free or instant
+    return errors, info
+
+
 def audit_backgrounds():
     """Time-of-day background layers (4차 배치).
 
@@ -552,6 +632,13 @@ def main():
     print(f"data refs: {data_info.get('refs', 0)} referenced files, "
           f"png check {data_info.get('png_checked')}, {len(data_errors)} problem(s)")
     for err in data_errors:
+        print(f"    !! {err}")
+
+    fac_errors, fac_info = audit_facility_keys()
+    report["facilities"] = {"info": fac_info, "errors": fac_errors}
+    report["errors"] += len(fac_errors)
+    print(f"facility keys: {len(fac_info)} annex building(s), {len(fac_errors)} problem(s)")
+    for err in fac_errors:
         print(f"    !! {err}")
 
     with open(os.path.join(ROOT, "tools", "validation_report.json"), "w") as fh:

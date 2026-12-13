@@ -1,6 +1,6 @@
 # 휴게소 타이쿤 — 샘플 3D 에셋 (Godot 4 · 웹)
 
-「시골 휴게소 힐링 타이쿤」 샘플 씬용 **로우폴리 복셀풍 미니어처 13종 + 손님 캐릭터 4종(2차 배치) + 본관 2레벨 외관 1종(3차 배치) + 시간대 배경 레이어 14종(4차 배치)**입니다.
+「시골 휴게소 힐링 타이쿤」 샘플 씬용 **로우폴리 복셀풍 미니어처 13종 + 손님 캐릭터 4종(2차 배치) + 본관 2레벨 외관 1종(3차 배치) + 시간대 배경 레이어 14종(4차 배치) + 부속 건물 2종(5차 배치)**입니다.
 아기자기한 블록형 3D, 따뜻한 나무·기와·아스팔트 톤, 노을 조명에 맞춘 알전구/창문 발광을 포함합니다.
 같은 에셋을 웹(2D 스프라이트)에서도 쓸 수 있게 **투명 배경 PNG 스프라이트 + 이음매 없는 바닥 타일**을 같이 넣었습니다.
 
@@ -9,6 +9,8 @@
 | `reststop_main.glb` — 휴게소 본관 (1레벨) | 8.00 × 4.57 × 6.00 | 4 × 3 | ![](previews/reststop_main.png) |
 | `reststop_main_lv2.glb` — 휴게소 본관 2레벨 | 8.00 × 6.90 × 6.00 | 4 × 3 | ![](previews/reststop_main_lv2.png) | ![](previews/reststop_main.png) |
 | `snack_stall.glb` — 간식 가판대 | 4.00 × 2.89 × 4.00 | 2 × 2 | ![](previews/snack_stall.png) |
+| `restroom.glb` — 화장실 (5차) | 2.00 × 2.94 × 2.00 | 1 × 1 | ![](previews/restroom.png) |
+| `storage.glb` — 창고 (5차) | 4.00 × 2.85 × 2.00 | 2 × 1 | ![](previews/storage.png) |
 | `car_sedan.glb` — 소형 세단 | 1.60 × 1.40 × 3.40 | — | ![](previews/car_sedan.png) |
 | `car_suv.glb` — SUV | 1.75 × 1.55 × 3.70 | — | ![](previews/car_suv.png) |
 | `car_bus.glb` — 관광버스 | 2.00 × 2.30 × 5.20 | 1 × 2.6 | ![](previews/car_bus.png) |
@@ -31,6 +33,8 @@
 (가판대 `npc_traveler` · 본관 앞 `npc_office` · 버스 옆 `npc_driver` · 정자로 가는 `npc_hiker`)
 본관 1레벨 ↔ 2레벨 비교 장면: `previews/scene_lv1_vs_lv2.png`
 (같은 4×3타일 발자국에 나란히 세운 `reststop_main` 4.57 m 와 `reststop_main_lv2` 6.90 m)
+부속 건물 배치 장면: `previews/scene_annexes.png`
+(본관 2레벨 좌우에 화장실(1×1타일)·창고(2×1타일) + 손님·가로등·벤치)
 배경 레이어 위 노을 풀 씬: `previews/scene_bg_sunset.png` (하늘+산+도로 원경 위에 본관 2레벨·간식 코너·차량·손님·나무·가로등)
 4시간대 비교(아침·낮·노을·밤 2×2): `previews/scene_bg_4times.png`
 
@@ -49,9 +53,9 @@
 ## 폴더
 
 ```
-assets/models/        18종 .glb (시설·차량·타일·소품 13 + 손님 4 + 본관 2레벨 1)
+assets/models/        20종 .glb (시설·차량·타일·소품 13 + 손님 4 + 본관 2레벨 1 + 부속 건물 2)
 assets/godot_spec/    scene_spec.md (규격서) · sunset_lighting.gd (노을 리그) · shadow_blob_decal.png
-assets/web_sprites/   18종 투명 PNG(768px) + road/grass 이음매 타일(512px) + manifest.json
+assets/web_sprites/   20종 투명 PNG(768px) + road/grass 이음매 타일(512px) + manifest.json
 assets/web_sprites/backgrounds/   시간대 배경 14종 (하늘 4 · 산 5 · 도로 5, 1080×1920 RGBA)
 assets/data/          game_data.json (차량 밸런스 · 시설 수치 · 손님 4종 · 시간대 4종 · 인트로 4컷 · 말풍선)
 previews/             노을 라이팅 오프스크린 렌더 (z-buffer, 실제 .glb 로드) + 배경 합성 씬
@@ -125,9 +129,40 @@ python3 tools/render_scene_bg.py    # previews/scene_bg_sunset.png · previews/s
   합산값(`seats: 18`, `serve_sec_per_customer: 5.0`)을 넣고, `upgrades[0].visual = "level_2"` 로 연결했습니다(최종 밸런스는 웹판에서 확정).
 - `validate_models.py` 가 **2레벨 높이 > 1레벨**과 **level_2 델타 ↔ 절대값 일치**를 같이 검사합니다.
 
+## 부속 건물 (5차 배치)
+
+본관 옆에 붙는 작은 건물 2종입니다. 둘 다 발자국이 **2.0 m 타일 정수배**라 그리드에 그대로 놓이고,
+피벗(바닥·중앙)·정면(`+Z`)·머티리얼 규칙은 다른 모델과 같습니다. **새 머티리얼은 0개** —
+`M_Surface`·`M_Wood`·`M_EmissiveWindow`·`M_EmissiveWarm` 만 씁니다(청회색 슬레이트·강판 톤은 `COLOR_0` 버텍스 컬러).
+
+| 모델 | 실측 bbox (m) | 타일 | 삼각형 | 포인트 |
+|---|---|---|---|---|
+| `restroom.glb` — 화장실 | 2.00 × 2.94 × 2.00 | 1 × 1 | 2,036 | 남녀 2칸·문 2개(남 파랑/여 로즈 픽토그램), 청회색 슬레이트 6단 지붕, 타일 웨인스코트, 처마 홈통·다운스파우트, 루버 환기창(발광), 앞벽등 2개, 처마 명판 |
+| `storage.glb` — 창고 | 4.00 × 2.85 × 2.00 | 2 × 1 | 2,632 | 문 1개(미서기 철판문+레일·롤러, 상단 창 3칸 발광), 널판 벽+철판 스트랩, 높은 루버창, **골강판 단슬로프 지붕**(앞처마가 하역 데크를 덮음), 박스 더미·드럼통 2개·손수레 |
+
+- **화장실**: 지붕만 본관 기와와 다른 청회색 슬레이트로 확실히 구분되고, 벽등·문 창이 발광해 밤에도 입구가 보입니다.
+  문 2개는 각각 폭 0.56 m·높이 1.74 m, 문 위 판은 왼쪽 파랑(남)·오른쪽 로즈(여)입니다.
+- **창고**: 지게차는 2레벨 업그레이드 소품으로 보류하고, 1레벨에는 **박스·드럼통·손수레**만 넣었습니다.
+  지붕은 6단 얕은 슬로프 + 12줄 골(코러게이션)이라 철판으로 읽힙니다.
+- `game_data.json > facilities.restroom` / `facilities.storage` 에 뮤즈가 확정한 **1레벨 수치 키를 시설 레벨에 바로** 넣었습니다
+  (`level_1` 중첩 없음 — 본관·가판대와 다른 점이니 웹 수치 루프에서 `facilities.restroom.build_cost` 처럼 바로 읽으세요).
+
+| 키 | restroom | storage |
+|---|---|---|
+| `build_cost` / `repair_cost` / `maintenance_cost_per_day` | 60,000 / 12,000 / 2,500 | 45,000 / 9,000 / 1,200 |
+| `unlock_chapter` / `footprint_tiles` / `power_use`(kW) | 1 / [1, 1] / 0.6 | 2 / [2, 1] / 0.4 |
+| `seats` | 0 | 0 |
+| 전용 키 | `capacity_users_per_hour` 120 · `cleanliness_decay_per_hour` 6 · `cleaning_time_min` 30 · `complaint_threshold` 40 · `satisfaction_bonus` 0.10 | `storage_capacity` 120 · `spoilage_reduction_pct` 25 · `restock_speed_bonus_pct` 30 |
+
+- 화장실 청결도는 **0~100 스케일**로 게임 시간당 6씩 떨어지고, `cleaning_time_min`(게임 분) 청소 액션으로 회복합니다.
+  `complaint_threshold`(40) 아래로 내려가면 손님 불만·평판 하락으로 물립니다. 1게임일 = 24게임시간 = 300초 기준입니다.
+- 수치는 **제안값**입니다(키는 뮤즈 확정). 웹판 밸런스에서 숫자만 바꾸면 됩니다.
+- `validate_models.py` 가 화장실·창고의 **필수 키 전체·seats 0·값 범위·footprint_tiles ↔ 실측 크기 일치·`level_1` 중복 금지**를 검사합니다(오류 0건).
+- 배치 예: 본관 2레벨 `(0, 0, -3.0)` 기준으로 화장실 `(-5.5, 0, 0.4)`, 창고 `(5.4, 0, 0.7)` — `previews/scene_annexes.png`.
+
 ## 성능
 
-18종 합계 **28,212 삼각형 / 84,636 버텍스**, 반투명 없음, 텍스처 없음(버텍스 컬러만).
+20종 합계 **32,880 삼각형 / 98,640 버텍스**, 반투명 없음, 텍스처 없음(버텍스 컬러만).
 알전구는 모두 Emissive 머티리얼이라 실광원 부담이 없습니다.
 
 ## 게임 수치
@@ -197,7 +232,7 @@ ctx.globalAlpha = d.haze_alpha;                  // haze_color 를 한 번 더 �
 
 ### 프리뷰에 대해
 
-`previews/scene_bg_sunset.png` · `scene_bg_4times.png`는 배경 레이어 위에 **웹 스프라이트 18종**을
+`previews/scene_bg_sunset.png` · `scene_bg_4times.png`는 배경 레이어 위에 **웹 스프라이트 18종**(5차 부속 건물 2종은 따로 `scene_annexes.png`)을
 `manifest`의 `px_per_m` · `ground_anchor_px` 규칙으로 등각 그리드에 올려 합성한 것입니다(3D 재렌더 아님).
 스프라이트는 노을 조명으로 미리 렌더된 것이라, 아침/낮/밤 패널은 시간대 톤을 **근사 적용**한 것입니다
 (밤은 어둡게+채도 낮춤, 창문 발광 유지, 가로등 불빛 풀 추가). 실제 웹에서 시간대별 스프라이트를

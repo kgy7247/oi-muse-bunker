@@ -123,7 +123,7 @@ def box_blur(img, r):
 
 
 def render(instances, out_path, target, dist, size=(1440, 1080), yaw=-35.0, pitch=-40.0,
-           fov=34.0, title=None, ground=None, ss=2, bg=True):
+           fov=34.0, title=None, ground=None, ss=2, bg=True, labels=None):
     W, H = size
     WS, HS = W * ss, H * ss
     fwd, right, up = camera_basis(yaw, pitch)
@@ -211,6 +211,10 @@ def render(instances, out_path, target, dist, size=(1440, 1080), yaw=-35.0, pitc
     if title:
         ax.text(24, H - 26, title, color="#3b2a20", fontsize=16, family="sans-serif",
                 bbox=dict(facecolor=(1, 1, 1, 0.62), edgecolor="none", pad=6))
+    for (fx, fy, text) in (labels or []):
+        ax.text(fx, fy, text, transform=ax.transAxes, color="#3b2a20", fontsize=22,
+                fontweight="bold", family="sans-serif", ha="center", va="center",
+                bbox=dict(facecolor=(1.0, 0.96, 0.88, 0.88), edgecolor="none", pad=6))
     fig.savefig(out_path, facecolor="#f3c6a5")
     plt.close(fig)
     return out_path
@@ -254,7 +258,8 @@ def main():
         "reststop_main", "reststop_main_lv2", "snack_stall", "car_sedan", "parking_tile",
         "car_bus", "car_suv", "tree_pine", "tree_autumn", "gazebo",
         "road_tile", "grass_tile", "props_streetlamp", "props_bench",
-        "npc_traveler", "npc_driver", "npc_hiker", "npc_office")}
+        "npc_traveler", "npc_driver", "npc_hiker", "npc_office",
+        "restroom", "storage")}
 
     jobs = [
         ("reststop_main.png", [(m["reststop_main"], (0, 0, 0), 0)], (0, 1.95, 0), 19.0, (1440, 1080),
@@ -297,6 +302,11 @@ def main():
          -35, -40, "npc_hiker   0.72 x 1.23 x 0.54 m (~2.6 heads)", (-2, 2, -2, 2)),
         ("npc_office.png", [(m["npc_office"], (0, 0, 0), 0)], (0, 0.59, 0), 3.9, (900, 1150),
          -35, -40, "npc_office   0.75 x 1.28 x 0.41 m (~2.6 heads)", (-2, 2, -2, 2)),
+        # --- batch 5: annex buildings -----------------------------------
+        ("restroom.png", [(m["restroom"], (0, 0, 0), 0)], (0, 1.40, 0.1), 7.6, (1100, 1000),
+         -35, -40, "restroom   2.00 x 2.94 x 2.00 m (1x1 tile · 2 stalls · 2 doors)", (-3, 3, -3, 3)),
+        ("storage.png", [(m["storage"], (0, 0, 0), 0)], (0, 1.40, -0.1), 9.8, (1400, 900),
+         -35, -40, "storage   4.00 x 2.85 x 2.00 m (2x1 tiles · 1 door + crates/drums/handcart)", (-5, 5, -4, 4)),
     ]
     for name, inst, target, dist, size, yw, pt, title, ground in jobs:
         p = render(inst, os.path.join(OUT, name), np.array(target, dtype=float), dist, size=size,
@@ -307,7 +317,8 @@ def main():
     p = render([(m["reststop_main"], (-5.6, 0, 0), 0), (m["reststop_main_lv2"], (5.6, 0, 0), 0)],
                os.path.join(OUT, "scene_lv1_vs_lv2.png"), np.array([0, 2.45, 0]), 33.0,
                size=(1700, 1000), yaw=-35, pitch=-38, ground=(-14, 14, -9, 9),
-               title="reststop_main (level 1, 4.57 m)  vs  reststop_main_lv2 (level 2, 6.90 m) - same 4x3-tile footprint")
+               title="reststop_main (level 1, 4.57 m)  vs  reststop_main_lv2 (level 2, 6.90 m) - same 4x3-tile footprint",
+               labels=[(0.447, 0.162, "Lv.1"), (0.706, 0.387, "Lv.2")])
     print(p)
 
     # ---- composed diorama (1 tile = 2.0 m, every model on its floor pivot) ----
@@ -344,6 +355,20 @@ def main():
     p = render(inst, os.path.join(OUT, "scene_npcs.png"), np.array([-2.1, 1.0, 2.3]), 20.0,
                size=(1650, 980), yaw=-35, pitch=-33, ground=(-15, 15, -8, 14),
                title="Customers — npc_traveler (stall) · npc_office (hall) · npc_driver (coach) · npc_hiker (gazebo)")
+    print(p)
+
+    # ---- annex buildings flanking the level-2 main hall (5차 배치) ------
+    annex = [(m["reststop_main_lv2"], (0, 0, -3.0), 0),
+             (m["restroom"], (-5.5, 0, 0.4), 0),          # 1x1 tile, left of the entrance
+             (m["storage"], (5.4, 0, 0.7), 0),            # 2x1 tiles, right of the entrance
+             (m["props_streetlamp"], (-3.4, 0, 2.5), 0),
+             (m["props_bench"], (-2.0, 0, 1.5), 8),
+             (m["npc_traveler"], (-4.55, 0, 1.95), 172),  # walking to the restroom
+             (m["npc_hiker"], (3.05, 0, 2.55), -24),
+             (m["npc_office"], (0.25, 0, 0.95), 184)]     # heading into the hall
+    p = render(annex, os.path.join(OUT, "scene_annexes.png"), np.array([0.35, 1.45, -0.5]), 25.0,
+               size=(1700, 1000), yaw=-35, pitch=-38, ground=(-16, 16, -9, 12),
+               title="Annex action — restroom (1x1 tile) + storage (2x1 tiles) beside the level-2 main hall")
     print(p)
 
 

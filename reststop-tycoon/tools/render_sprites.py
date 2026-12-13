@@ -152,8 +152,16 @@ def main():
     names = ["reststop_main", "reststop_main_lv2", "snack_stall", "car_sedan", "parking_tile",
              "car_bus", "car_suv", "tree_pine", "tree_autumn", "gazebo",
              "road_tile", "grass_tile", "props_streetlamp", "props_bench",
-             "npc_traveler", "npc_driver", "npc_hiker", "npc_office"]
+             "npc_traveler", "npc_driver", "npc_hiker", "npc_office",
+             "restroom", "storage"]
     models = {n: rp.load_model(n) for n in names}
+    # manifest.json also carries the background layer section (4차 배치) written by
+    # tools/patch_bg_data.py — carry it over so re-rendering sprites never drops it.
+    man_path = os.path.join(OUT, "manifest.json")
+    old = {}
+    if os.path.exists(man_path):
+        with open(man_path) as fh:
+            old = json.load(fh)
     manifest = {"camera": {"fov_deg": FOV, "pitch_deg": PITCH, "yaw_deg": YAW,
                            "light": "sunset key #ffb07a (same as previews/)",
                            "background": "transparent (alpha 0)"},
@@ -198,9 +206,12 @@ def main():
         }
         print(f"[tile]   {tile}_seamless {TILE_SIZE}px")
 
-    with open(os.path.join(OUT, "manifest.json"), "w") as fh:
+    if "backgrounds" in old:
+        manifest["backgrounds"] = old["backgrounds"]
+
+    with open(man_path, "w") as fh:
         json.dump(manifest, fh, indent=2, ensure_ascii=False)
-    print(os.path.join(OUT, "manifest.json"))
+    print(man_path)
 
 
 if __name__ == "__main__":

@@ -981,6 +981,120 @@
       },
       "errors": [],
       "warnings": []
+    },
+    "restroom": {
+      "info": {
+        "generator": "reststop-tycoon glb_builder (hand-written glTF 2.0)",
+        "bytes": 273796,
+        "triangles": 2036,
+        "vertices": 6108,
+        "materials": [
+          "M_EmissiveWarm",
+          "M_EmissiveWindow",
+          "M_Surface",
+          "M_Wood"
+        ],
+        "meshes": [
+          "restroom_surface",
+          "restroom_wood",
+          "restroom_emissive_window",
+          "restroom_emissive_warm"
+        ],
+        "extensionsUsed": [
+          "KHR_materials_emissive_strength"
+        ],
+        "bbox_min": [
+          -1.0,
+          0.0,
+          -1.0
+        ],
+        "bbox_max": [
+          1.0,
+          2.944,
+          1.0
+        ],
+        "extents": [
+          2.0,
+          2.944,
+          2.0
+        ],
+        "pygltflib": "ok",
+        "trimesh": {
+          "geometries": 4,
+          "faces": 2036,
+          "empty_geometries": 0,
+          "bounds_min": [
+            -1.0,
+            0.0,
+            -1.0
+          ],
+          "bounds_max": [
+            1.0,
+            2.944,
+            1.0
+          ],
+          "has_vertex_colors": false
+        }
+      },
+      "errors": [],
+      "warnings": []
+    },
+    "storage": {
+      "info": {
+        "generator": "reststop-tycoon glb_builder (hand-written glTF 2.0)",
+        "bytes": 352416,
+        "triangles": 2632,
+        "vertices": 7896,
+        "materials": [
+          "M_EmissiveWarm",
+          "M_EmissiveWindow",
+          "M_Surface",
+          "M_Wood"
+        ],
+        "meshes": [
+          "storage_surface",
+          "storage_wood",
+          "storage_emissive_window",
+          "storage_emissive_warm"
+        ],
+        "extensionsUsed": [
+          "KHR_materials_emissive_strength"
+        ],
+        "bbox_min": [
+          -2.0,
+          0.0,
+          -1.0
+        ],
+        "bbox_max": [
+          2.0,
+          2.85,
+          1.0
+        ],
+        "extents": [
+          4.0,
+          2.85,
+          2.0
+        ],
+        "pygltflib": "ok",
+        "trimesh": {
+          "geometries": 4,
+          "faces": 2632,
+          "empty_geometries": 0,
+          "bounds_min": [
+            -2.0,
+            0.0,
+            -1.0
+          ],
+          "bounds_max": [
+            2.0,
+            2.85,
+            1.0
+          ],
+          "has_vertex_colors": false
+        }
+      },
+      "errors": [],
+      "warnings": []
     }
   },
   "errors": 0,
@@ -1173,9 +1287,36 @@
   },
   "data_refs": {
     "info": {
-      "refs": 28,
+      "refs": 32,
       "missing": [],
       "png_checked": true
+    },
+    "errors": []
+  },
+  "facilities": {
+    "info": {
+      "restroom": {
+        "build_cost": 60000,
+        "repair_cost": 12000,
+        "maintenance_cost_per_day": 2500,
+        "unlock_chapter": 1,
+        "power_use": 0.6,
+        "capacity_users_per_hour": 120,
+        "cleanliness_decay_per_hour": 6,
+        "cleaning_time_min": 30,
+        "complaint_threshold": 40,
+        "satisfaction_bonus": 0.1
+      },
+      "storage": {
+        "build_cost": 45000,
+        "repair_cost": 9000,
+        "maintenance_cost_per_day": 1200,
+        "unlock_chapter": 2,
+        "power_use": 0.4,
+        "storage_capacity": 120,
+        "spoilage_reduction_pct": 25,
+        "restock_speed_bonus_pct": 30
+      }
     },
     "errors": []
   }
