@@ -201,6 +201,66 @@
         384.0,
         488.3
       ]
+    },
+    "npc_traveler": {
+      "file": "assets/web_sprites/npc_traveler.png",
+      "size_px": 768,
+      "bbox_m": [
+        0.6601,
+        1.242,
+        0.599
+      ],
+      "camera_dist_m": 2.981,
+      "px_per_m": 421.33,
+      "ground_anchor_px": [
+        384.0,
+        560.8
+      ]
+    },
+    "npc_driver": {
+      "file": "assets/web_sprites/npc_driver.png",
+      "size_px": 768,
+      "bbox_m": [
+        0.734,
+        1.2666,
+        0.4584
+      ],
+      "camera_dist_m": 2.991,
+      "px_per_m": 419.89,
+      "ground_anchor_px": [
+        384.0,
+        563.3
+      ]
+    },
+    "npc_hiker": {
+      "file": "assets/web_sprites/npc_hiker.png",
+      "size_px": 768,
+      "bbox_m": [
+        0.7229,
+        1.2313,
+        0.542
+      ],
+      "camera_dist_m": 2.978,
+      "px_per_m": 421.75,
+      "ground_anchor_px": [
+        384.0,
+        559.6
+      ]
+    },
+    "npc_office": {
+      "file": "assets/web_sprites/npc_office.png",
+      "size_px": 768,
+      "bbox_m": [
+        0.752,
+        1.2752,
+        0.4057
+      ],
+      "camera_dist_m": 2.993,
+      "px_per_m": 419.61,
+      "ground_anchor_px": [
+        384.0,
+        564.3
+      ]
     }
   },
   "seamless_tiles": {

@@ -1005,6 +1005,420 @@ def build_props_bench() -> ModelBuilder:
     return b
 
 
+# ==================================================================== NPCs ===
+# Chibi voxel customers, authored facing +Z (no mirror). They sit on the same floor
+# pivot as every other asset: min Y = 0, X/Z bbox centred. ~1.2 m tall, roughly
+# 2.6 heads, so they read next to the 1.40 m sedan, the 0.45 m bench seat and the
+# 0.95 m snack-stall counter.
+
+
+def _npc_body(b: ModelBuilder, H: float, cols: dict, *, head_w=0.355, head_d=0.320,
+              torso_w=0.458, torso_d=0.268, leg_w=0.132, leg_gap=0.048,
+              arm_w=0.104, arm_len=0.300, hair=None) -> dict:
+    """Legs / torso / arms / head / ears / hair for a chibi figure of body height H.
+    Returns the Y levels and widths the caller hangs a face, hat, pack or tool on."""
+    skin, skin_d = cols["skin"], cols["skin_d"]
+    top, bottom, shoe = cols["top"], cols["bottom"], cols["shoe"]
+
+    shoe_h = 0.048 * H
+    leg_h = 0.250 * H
+    torso_h = 0.305 * H
+    neck_h = 0.022 * H
+    head_h = 0.335 * H
+    y_foot = shoe_h
+    y_hip = y_foot + leg_h
+    y_shoulder = y_hip + torso_h
+    y_head_bot = y_shoulder + neck_h
+    y_head_top = y_head_bot + head_h
+    y_head_c = (y_head_bot + y_head_top) / 2
+    leg_x = leg_w / 2 + leg_gap / 2
+
+    # --- shoes (soles + toe cap, toes point +Z) ----------------------------
+    for sx in (-1, 1):
+        b.box((sx * leg_x, shoe_h * 0.5, 0.030), (leg_w * 1.14, shoe_h, torso_d * 0.84), shoe, mat="surface")
+        b.box((sx * leg_x, shoe_h * 0.44, torso_d * 0.42 + 0.040), (leg_w * 1.06, shoe_h * 0.54, 0.055),
+              shift(rgba(shoe), 0.78), mat="surface")
+    # --- legs --------------------------------------------------------------
+    for sx in (-1, 1):
+        b.box((sx * leg_x, (y_foot + y_hip) / 2, 0), (leg_w, leg_h, torso_d * 0.66), bottom, mat="surface")
+        b.box((sx * leg_x, y_foot + leg_h * 0.09, 0.002), (leg_w * 1.03, leg_h * 0.14, torso_d * 0.68),
+              shift(rgba(bottom), 0.90), mat="surface")
+    # --- torso + belt ------------------------------------------------------
+    b.box((0, (y_hip + y_shoulder) / 2, 0), (torso_w, torso_h, torso_d), top, mat="surface")
+    b.box((0, y_hip + 0.020, 0), (torso_w + 0.010, 0.040, torso_d + 0.010),
+          cols.get("belt", shift(rgba(top), 0.72)), mat="surface")
+    # --- arms + hands ------------------------------------------------------
+    arm_top = y_shoulder - 0.018
+    arm_bot = arm_top - arm_len
+    arm_x = torso_w / 2 + arm_w / 2 - 0.004
+    for sx in (-1, 1):
+        b.box((sx * arm_x, (arm_top + arm_bot) / 2, 0), (arm_w, arm_len, torso_d * 0.70),
+              cols.get("sleeve", top), mat="surface")
+        b.box((sx * arm_x, arm_bot - 0.030, 0.010), (arm_w * 1.02, 0.060, torso_d * 0.58), skin, mat="surface")
+    # --- neck + head + ears ------------------------------------------------
+    b.box((0, (y_shoulder + y_head_bot) / 2, -0.006), (0.126, neck_h + 0.030, 0.126), skin_d, mat="surface")
+    b.box((0, y_head_c, 0), (head_w, head_h, head_d), skin, mat="surface")
+    b.box((0, y_head_top - 0.012, 0), (head_w * 0.935, 0.024, head_d * 0.935), skin, mat="surface")
+    b.box((0, y_head_bot + head_h * 0.075, 0), (head_w * 0.94, head_h * 0.15, head_d * 0.97), skin_d, mat="surface")
+    for sx in (-1, 1):
+        b.box((sx * (head_w / 2 + 0.008), y_head_c - head_h * 0.02, -0.006),
+              (0.028, head_h * 0.20, head_d * 0.26), skin_d, mat="surface")
+    # --- hair (skipped when a hat covers the crown) -------------------------
+    if hair:
+        b.box((0, y_head_top - 0.014, -0.004), (head_w + 0.014, 0.044, head_d + 0.010), hair, mat="surface")
+        b.box((0, y_head_c + head_h * 0.18, -head_d / 2 - 0.006), (head_w + 0.010, head_h * 0.58, 0.030),
+              hair, mat="surface")
+        for sx in (-1, 1):
+            b.box((sx * (head_w / 2 + 0.004), y_head_c + head_h * 0.19, -head_d * 0.20),
+                  (0.026, head_h * 0.30, head_d * 0.48), hair, mat="surface")
+        b.box((0, y_head_c + head_h * 0.36, head_d / 2 - 0.052), (head_w * 0.88, 0.052, 0.132),
+              hair, mat="surface")
+
+    return {"H": H, "shoe": shoe_h, "hip": y_hip, "shoulder": y_shoulder,
+            "head_bot": y_head_bot, "head_top": y_head_top, "head_c": y_head_c,
+            "head_h": head_h, "head_w": head_w, "head_d": head_d,
+            "torso_w": torso_w, "torso_d": torso_d,
+            "arm_x": arm_x, "arm_top": arm_top, "arm_bot": arm_bot,
+            "face_z": head_d / 2}
+
+
+def _npc_face(b: ModelBuilder, y_c: float, z: float, *, eye="#3a2f27", brow=None,
+              mouth="#9c5043", blush=None, glasses=None, stubble=None, smile=True,
+              nose="#d8a97f") -> None:
+    """Eyes, brows, nose, mouth and optional glasses / stubble / blush. Everything is a
+    thin plate sitting 8-16 mm proud of the head front (+Z)."""
+    zf = z + 0.008
+    b.box((0, y_c - 0.042, zf), (0.028, 0.026, 0.016), nose, mat="surface")
+    for sx in (-1, 1):
+        ex = sx * 0.070
+        b.box((ex, y_c + 0.008, zf), (0.060, 0.062, 0.014), eye, mat="surface")
+        if brow:
+            b.box((ex, y_c + 0.066, zf), (0.068, 0.013, 0.012), brow, mat="surface")
+    if stubble:
+        b.box((0, y_c - 0.066, zf), (0.104, 0.014, 0.012), stubble, mat="surface")
+    b.box((0, y_c - 0.100, zf), (0.048, 0.017, 0.012), mouth, mat="surface")
+    if smile:
+        for sx in (-1, 1):
+            b.box((sx * 0.034, y_c - 0.091, zf), (0.015, 0.013, 0.012), mouth, mat="surface")
+    if blush:
+        for sx in (-1, 1):
+            b.box((sx * 0.120, y_c - 0.056, zf), (0.042, 0.024, 0.012), blush, mat="surface")
+    if glasses:
+        gz = zf + 0.012
+        for sx in (-1, 1):
+            ex = sx * 0.072
+            b.box((ex, y_c + 0.054, gz), (0.110, 0.013, 0.012), glasses, mat="surface")   # top bar
+            b.box((ex, y_c - 0.030, gz), (0.110, 0.013, 0.012), glasses, mat="surface")   # bottom bar
+            b.box((ex + sx * 0.049, y_c + 0.012, gz), (0.013, 0.084, 0.012), glasses, mat="surface")
+            b.box((ex - sx * 0.049, y_c + 0.012, gz), (0.013, 0.084, 0.012), glasses, mat="surface")
+            b.box((sx * 0.122, y_c + 0.022, z - 0.030), (0.012, 0.015, 0.094), glasses, mat="surface")
+        b.box((0, y_c + 0.026, gz), (0.046, 0.015, 0.012), glasses, mat="surface")           # bridge
+
+
+def _npc_hat_bucket(b: ModelBuilder, y_top: float, w: float, d: float, col: str,
+                    band: str, rise: float = 0.100) -> None:
+    """Wide soft brim + a two-step crown that domes over (bucket / hiking hat)."""
+    b.box((0, y_top + 0.014, 0.006), (w, 0.030, d), col, mat="surface")
+    b.box((0, y_top + 0.004, 0.006), (w * 0.965, 0.018, d * 0.965), shift(rgba(col), 0.86), mat="surface")
+    crown_h = rise * 0.70
+    b.box((0, y_top + 0.030 + crown_h * 0.50, -0.004), (w * 0.660, crown_h, d * 0.690), col, mat="surface")
+    b.box((0, y_top + 0.030 + crown_h + 0.018, -0.004), (w * 0.552, 0.040, d * 0.578),
+          shift(rgba(col), 1.05), mat="surface")
+    b.box((0, y_top + 0.030 + 0.018, -0.004), (w * 0.685, 0.034, d * 0.712), band, mat="surface")
+
+
+def _npc_cap(b: ModelBuilder, y_top: float, w: float, d: float, col: str, band: str,
+             visor: str, badge=None) -> None:
+    """Baseball / work cap with a forward visor."""
+    b.box((0, y_top + 0.046, -0.012), (w * 0.980, 0.070, d * 0.960), col, mat="surface")
+    b.box((0, y_top + 0.092, -0.012), (w * 0.940, 0.026, d * 0.920), shift(rgba(col), 1.06), mat="surface")
+    b.box((0, y_top + 0.012, -0.006), (w * 0.990, 0.030, d * 0.980), band, mat="surface")
+    b.box((0, y_top + 0.024, d * 0.50), (w * 0.860, 0.022, d * 0.520), visor, mat="surface")
+    if badge:
+        b.box((0, y_top + 0.052, d * 0.48 + 0.004), (0.060, 0.036, 0.014), badge, mat="surface")
+
+
+# ---------------------------------------------------------------- TRAVELER --
+def build_npc_traveler() -> ModelBuilder:
+    """Backpacker: soft khaki bucket hat, olive field jacket, big canvas pack with a
+    bedroll on top, camera on a strap and a canteen on the hip."""
+    b = ModelBuilder("npc_traveler", front="+Z")
+    SKIN, SKIN_D = "#eec49c", "#d8a97f"
+    HAT, HAT_D = "#c3ac78", "#8f7d55"
+    JACKET, JACKET_D = "#7d8c60", "#5f6d48"
+    JEANS = "#4c5769"
+    BOOT = "#6d4c33"
+    PACK, PACK_D = "#8d6242", "#6b4930"
+    STRAP = "#4f3a29"
+    CAM, LENS = "#2e3036", "#46596b"
+    CANTEEN = "#5f7a5a"
+
+    m = _npc_body(b, 1.150, {"skin": SKIN, "skin_d": SKIN_D, "top": JACKET,
+                             "bottom": JEANS, "shoe": BOOT, "sleeve": JACKET_D,
+                             "belt": "#3f3325"},
+                  head_w=0.358, head_d=0.322, torso_w=0.458, torso_d=0.268)
+    td, hc = m["torso_d"], m["head_c"]
+
+    # jacket front: zip line, chest pockets, collar
+    b.box((0, (m["hip"] + m["shoulder"]) / 2, td / 2 + 0.004), (0.026, m["shoulder"] - m["hip"] - 0.05, 0.012),
+          JACKET_D, mat="surface")
+    for sx in (-1, 1):
+        b.box((sx * 0.118, m["hip"] + 0.250, td / 2 + 0.006), (0.120, 0.090, 0.016), JACKET_D, mat="surface")
+        b.box((sx * 0.118, m["hip"] + 0.250, td / 2 + 0.014), (0.096, 0.014, 0.008), shift(rgba(JACKET_D), 1.18),
+              mat="surface")
+        b.box((sx * 0.070, m["shoulder"] - 0.010, td / 2 - 0.030), (0.110, 0.060, 0.090), JACKET, mat="surface",
+              rot=rot_matrix(-14, 0, 0))
+
+    # shoulder straps of the pack, over the shoulders and down the chest
+    for sx in (-1, 1):
+        b.box((sx * 0.112, m["shoulder"] - 0.004, td * 0.20), (0.052, 0.034, td * 0.62), STRAP, mat="surface")
+        b.box((sx * 0.112, (m["hip"] + m["shoulder"]) / 2 + 0.02, td / 2 + 0.004), (0.050, 0.230, 0.014),
+              STRAP, mat="surface")
+        b.box((sx * 0.112, m["hip"] + 0.120, td / 2 + 0.012), (0.062, 0.040, 0.014), "#8a8f92", mat="metal")
+
+    # canvas pack on the back, with a flap, a bedroll and a side pocket
+    pack_z = -(td / 2 + 0.100)
+    b.box((0, m["hip"] + 0.230, pack_z), (0.360, 0.400, 0.200), PACK, mat="surface")
+    b.box((0, m["hip"] + 0.430, pack_z), (0.372, 0.100, 0.212), shift(rgba(PACK), 1.10), mat="surface")
+    b.box((0, m["hip"] + 0.382, pack_z + 0.107), (0.300, 0.026, 0.014), PACK_D, mat="surface")
+    b.cylinder((0, m["hip"] + 0.500, pack_z), 0.058, 0.330, "#b8a173", mat="surface", axis="x", seg=10)
+    b.box((0, m["hip"] + 0.220, pack_z - 0.102), (0.300, 0.240, 0.026), PACK_D, mat="surface")
+    b.box((-0.202, m["hip"] + 0.200, pack_z), (0.070, 0.170, 0.150), PACK_D, mat="surface")
+    b.box((-0.206, m["hip"] + 0.200, pack_z + 0.062), (0.048, 0.100, 0.030), shift(rgba(PACK), 0.86), mat="surface")
+
+    # camera on a chest strap
+    cam_y = m["hip"] + 0.330
+    b.box((0.020, cam_y, td / 2 + 0.048), (0.148, 0.096, 0.072), CAM, mat="surface")
+    b.box((0.020, cam_y + 0.026, td / 2 + 0.086), (0.070, 0.026, 0.026), "#4a4c52", mat="surface")
+    b.cylinder((0.020, cam_y - 0.004, td / 2 + 0.088), 0.036, 0.048, LENS, mat="glass", axis="z", seg=12)
+    b.cylinder((0.020, cam_y - 0.004, td / 2 + 0.096), 0.020, 0.040, "#1c2732", mat="surface", axis="z", seg=10)
+    b.box((0.020, cam_y + 0.048, td / 2 + 0.050), (0.020, 0.030, 0.030), LENS, mat="surface")
+    for sx in (-1, 1):
+        b.box((sx * 0.062, cam_y + 0.118, td / 2 + 0.030), (0.030, 0.230, 0.014), STRAP, mat="surface",
+              rot=rot_matrix(0, 0, -sx * 13))
+
+    # canteen + a small towel hanging on the other hip
+    b.cylinder((-0.248, m["hip"] + 0.060, -0.020), 0.052, 0.140, CANTEEN, mat="surface", axis="y", seg=10)
+    b.cylinder((-0.248, m["hip"] + 0.134, -0.020), 0.026, 0.040, "#8d8f92", mat="metal", axis="y", seg=8)
+    b.box((0.244, m["hip"] + 0.050, 0.020), (0.032, 0.160, 0.090), "#e4dcc8", mat="surface")
+
+    # head: face, a bit of dark hair under the brim, then the bucket hat
+    _npc_face(b, hc, m["face_z"], eye="#3d3128", brow="#5a4632", mouth="#8a4a3f",
+              blush="#d98f74", nose=SKIN_D)
+    b.box((0, m["head_top"] - 0.010, m["head_d"] / 2 - 0.036), (0.352, 0.052, 0.120), "#4a3627", mat="surface")
+    _npc_hat_bucket(b, m["head_top"], 0.436, 0.412, HAT, HAT_D, rise=0.100)
+
+    b.normalize(None)
+    return b
+
+
+# ------------------------------------------------------------------ DRIVER --
+def build_npc_driver() -> ModelBuilder:
+    """Bus / truck driver: navy cap with a badge, hi-vis vest with reflective bands
+    over a work shirt, stubby build, tumbler in one hand."""
+    b = ModelBuilder("npc_driver", front="+Z")
+    SKIN, SKIN_D = "#e0aa7c", "#c9915f"
+    VEST, VEST_D = "#d9e04b", "#b0b730"
+    SHIRT, SHIRT_D = "#5c6c7c", "#4b596a"
+    REFL = "#d9dfdd"
+    PANTS = "#343e4e"
+    BOOT = "#2c2926"
+    CAP, CAP_D = "#2b3550", "#1e2740"
+
+    m = _npc_body(b, 1.210, {"skin": SKIN, "skin_d": SKIN_D, "top": SHIRT,
+                             "bottom": PANTS, "shoe": BOOT, "sleeve": SHIRT_D,
+                             "belt": "#232a36"},
+                  head_w=0.368, head_d=0.330, torso_w=0.492, torso_d=0.292,
+                  leg_w=0.142, arm_w=0.112)
+    td = m["torso_d"]
+    chest_y = m["hip"] + (m["shoulder"] - m["hip"]) * 0.55
+
+    # work shirt collar + rolled short sleeves
+    for sx in (-1, 1):
+        b.box((sx * 0.062, m["shoulder"] - 0.014, td / 2 - 0.020), (0.104, 0.048, 0.086), SHIRT, mat="surface",
+              rot=rot_matrix(-12, 0, 0))
+    for sx in (-1, 1):
+        b.box((sx * m["arm_x"], m["arm_top"] - 0.090, 0), (0.132, 0.070, td * 0.74), SHIRT_D, mat="surface")
+
+    # hi-vis vest: front panels, shoulder caps and a back panel.
+    # Each layer of the front stack sits in its own 4 mm slice of depth so no two
+    # faces are ever coplanar (coplanar faces z-fight in the z-buffer renderer).
+    z_panel = td / 2 + 0.011      # front panel  : td/2 .. td/2+0.022
+    z_band = td / 2 + 0.028       # reflective band: +0.022 .. +0.034
+    z_brace = td / 2 + 0.040      # brace        : +0.034 .. +0.046
+    for sx in (-1, 1):
+        b.box((sx * 0.116, (m["hip"] + m["shoulder"]) / 2 + 0.020, z_panel),
+              (0.196, m["shoulder"] - m["hip"] - 0.060, 0.022), VEST, mat="surface")
+        b.box((sx * 0.150, m["shoulder"] + 0.004, -0.004), (0.150, 0.050, td * 0.92), VEST, mat="surface")
+    b.box((0, (m["hip"] + m["shoulder"]) / 2 + 0.020, -td / 2 - 0.011),
+          (0.440, m["shoulder"] - m["hip"] - 0.060, 0.022), VEST, mat="surface")
+    # reflective bands: two horizontal (chest, waist) + a brace on each front panel
+    for yb in (chest_y, chest_y - 0.128):
+        b.box((0, yb, z_band), (0.436, 0.034, 0.012), REFL, mat="surface")
+        b.box((0, yb, -td / 2 - 0.028), (0.436, 0.034, 0.012), REFL, mat="surface")
+        for sx in (-1, 1):
+            b.box((sx * (m["torso_w"] / 2 + 0.002), yb, 0.0), (0.014, 0.038, td * 0.88), REFL, mat="surface")
+    for sx in (-1, 1):
+        b.box((sx * 0.116, (m["hip"] + m["shoulder"]) / 2 + 0.010, z_brace), (0.032, 0.300, 0.012),
+              REFL, mat="surface")
+    # vest zip
+    b.box((0, (m["hip"] + m["shoulder"]) / 2 + 0.020, z_brace), (0.020, 0.300, 0.012), VEST_D,
+          mat="surface")
+
+    # name tag on the chest (reads as a small white plate)
+    b.box((0.150, chest_y + 0.062, td / 2 + 0.052), (0.088, 0.034, 0.010), "#f4f1e6", mat="surface")
+
+    # tumbler in the -X hand (the side the preview camera sees)
+    tum_y = m["arm_bot"] + 0.010
+    b.cylinder((-m["arm_x"] - 0.020, tum_y, td * 0.55), 0.050, 0.150, "#e7e0cf", mat="surface", axis="y", seg=12)
+    b.cylinder((-m["arm_x"] - 0.020, tum_y + 0.086, td * 0.55), 0.052, 0.030, "#3b3d42", mat="surface", axis="y", seg=12)
+    b.cylinder((-m["arm_x"] - 0.020, tum_y + 0.014, td * 0.55), 0.052, 0.040, "#8d8f92", mat="metal", axis="y", seg=12)
+
+    # face: friendly, moustache + stubble, then the cap
+    _npc_face(b, m["head_c"], m["face_z"], eye="#3a2f27", brow="#3d2f24", mouth="#8a4a3d",
+              stubble="#7a5f4a", nose=SKIN_D)
+    b.box((0, m["head_c"] - 0.070, m["face_z"] + 0.010), (0.090, 0.017, 0.014), "#4b3729", mat="surface")
+    for sx in (-1, 1):
+        b.box((sx * 0.034, m["head_c"] - 0.083, m["face_z"] + 0.010), (0.022, 0.013, 0.014), "#4b3729", mat="surface")
+    _npc_cap(b, m["head_top"], 0.404, 0.360, CAP, CAP_D, "#151b2a", badge="#d9b24c")
+
+    b.normalize(None)
+    return b
+
+
+# ------------------------------------------------------------------- HIKER --
+def build_npc_hiker() -> ModelBuilder:
+    """Hiker: wide khaki brim hat, red shell jacket with navy panels, beige cargo
+    trousers with knee patches, blue daypack and a pair of trekking poles."""
+    b = ModelBuilder("npc_hiker", front="+Z")
+    SKIN, SKIN_D = "#e7b487", "#cf996a"
+    HAT, HAT_D = "#a9a06b", "#7f7a4e"
+    RED, RED_D = "#c14a34", "#9c3928"
+    NAVY, NAVY_D = "#31435c", "#26364b"
+    CARGO, CARGO_D = "#b1a173", "#918457"
+    BOOT = "#5b4230"
+    PACK, PACK_D = "#2f5570", "#26455c"
+    POLE = "#4a4d52"
+
+    m = _npc_body(b, 1.128, {"skin": SKIN, "skin_d": SKIN_D, "top": RED,
+                             "bottom": CARGO, "shoe": BOOT, "sleeve": RED_D,
+                             "belt": "#4a4030"},
+                  head_w=0.356, head_d=0.322, torso_w=0.462, torso_d=0.270)
+    td = m["torso_d"]
+
+    # jacket colour blocking: navy yoke, side panels and a zip line
+    b.box((0, m["shoulder"] - 0.070, 0), (m["torso_w"] + 0.012, 0.120, td + 0.012), NAVY, mat="surface")
+    for sx in (-1, 1):
+        b.box((sx * (m["torso_w"] / 2 + 0.003), m["hip"] + 0.130, 0), (0.020, 0.230, td * 0.86), NAVY_D,
+              mat="surface")
+        b.box((sx * 0.098, m["hip"] + 0.150, td / 2 + 0.008), (0.180, 0.150, 0.014), RED_D, mat="surface")
+    b.box((0, (m["hip"] + m["shoulder"]) / 2, td / 2 + 0.006), (0.028, m["shoulder"] - m["hip"] - 0.06, 0.014),
+          NAVY, mat="surface")
+    for sx in (-1, 1):
+        b.box((sx * 0.058, m["shoulder"] - 0.020, td / 2 - 0.026), (0.100, 0.052, 0.084), RED, mat="surface",
+              rot=rot_matrix(-12, 0, 0))
+    b.box((0, m["shoulder"] - 0.062, td / 2 + 0.010), (0.040, 0.030, 0.014), "#e0dcc8", mat="surface")
+
+    # cargo pockets on the thighs + darker knee patches
+    for sx in (-1, 1):
+        b.box((sx * 0.098, m["hip"] - 0.080, td * 0.34 + 0.006), (0.110, 0.100, 0.018), CARGO_D, mat="surface")
+        b.box((sx * 0.098, m["hip"] - 0.170, td * 0.34 + 0.006), (0.110, 0.060, 0.018), "#7d7550", mat="surface")
+
+    # daypack
+    pz = -(td / 2 + 0.082)
+    b.box((0, m["hip"] + 0.210, pz), (0.300, 0.330, 0.160), PACK, mat="surface")
+    b.box((0, m["hip"] + 0.372, pz), (0.310, 0.070, 0.170), PACK_D, mat="surface")
+    b.box((0, m["hip"] + 0.170, pz - 0.084), (0.230, 0.180, 0.022), PACK_D, mat="surface")
+    b.box((0, m["hip"] + 0.170, pz - 0.094), (0.180, 0.130, 0.014), "#5f7a52", mat="surface")
+    for sx in (-1, 1):
+        b.box((sx * 0.104, m["hip"] + 0.250, pz + 0.086), (0.046, 0.300, 0.020), PACK_D, mat="surface")
+        b.box((sx * 0.104, m["shoulder"] - 0.004, td * 0.18), (0.048, 0.032, td * 0.60), PACK_D, mat="surface")
+
+    # trekking poles, one in each hand, tips on the ground
+    for sx in (-1, 1):
+        px = sx * (m["arm_x"] + 0.040)
+        b.box((px, m["arm_bot"] * 0.55, td * 0.30), (0.034, m["arm_bot"] * 1.10, 0.034), POLE, mat="metal",
+              rot=rot_matrix(0, 0, -sx * 4))
+        b.box((px + sx * 0.012, m["arm_bot"] + 0.010, td * 0.30), (0.052, 0.130, 0.052), "#2c2e31", mat="surface",
+              rot=rot_matrix(0, 0, -sx * 4))
+        b.box((px, 0.028, td * 0.30), (0.052, 0.014, 0.070), "#2c2e31", mat="surface")   # basket
+        b.box((px, 0.008, td * 0.30), (0.016, 0.020, 0.016), "#8d9092", mat="metal")    # tip
+
+    # face + hat
+    _npc_face(b, m["head_c"], m["face_z"], eye="#3a2f27", brow="#4d3a28", mouth="#8a4a3f",
+              blush="#d98f74", nose=SKIN_D)
+    b.box((0, m["head_top"] - 0.012, m["head_d"] / 2 - 0.040), (0.348, 0.050, 0.110), "#4a3627", mat="surface")
+    _npc_hat_bucket(b, m["head_top"], 0.462, 0.436, HAT, HAT_D, rise=0.112)
+
+    b.normalize(None)
+    return b
+
+
+# ------------------------------------------------------------------ OFFICE --
+def build_npc_office() -> ModelBuilder:
+    """Business traveller: navy overcoat over a shirt and tie, glasses, neat dark
+    hair, leather briefcase in the -X hand, phone in the other."""
+    b = ModelBuilder("npc_office", front="+Z")
+    SKIN, SKIN_D = "#f0c69f", "#d9ab81"
+    HAIR = "#2c2622"
+    COAT, COAT_D = "#303b53", "#263044"
+    SHIRT = "#eef1f4"
+    TIE = "#8e3b40"
+    PANTS = "#3b4253"
+    SHOE = "#20232a"
+    CASE, CASE_D = "#6d4b34", "#553a29"
+    FRAME = "#2b2926"
+
+    m = _npc_body(b, 1.320, {"skin": SKIN, "skin_d": SKIN_D, "top": COAT,
+                             "bottom": PANTS, "shoe": SHOE, "sleeve": COAT_D,
+                             "belt": "#1c2230"}, hair=HAIR,
+                  head_w=0.362, head_d=0.326, torso_w=0.470, torso_d=0.272)
+    td = m["torso_d"]
+
+    # overcoat skirt below the waist + two front edges with buttons
+    b.box((0, m["hip"] - 0.030, 0), (m["torso_w"] + 0.020, 0.190, td + 0.016), COAT, mat="surface")
+    b.box((0, m["hip"] - 0.128, 0), (m["torso_w"] + 0.008, 0.020, td + 0.006), COAT_D, mat="surface")
+    for sx in (-1, 1):
+        b.box((sx * 0.098, m["hip"] - 0.026, td / 2 + 0.008), (0.022, 0.210, 0.014), COAT_D, mat="surface")
+        b.box((sx * 0.130, m["hip"] - 0.060 + (sx + 1) * 0.030, td / 2 + 0.010), (0.028, 0.028, 0.012),
+              "#8c7a55", mat="metal")
+
+    # open front: shirt panel, tie, lapels, coat zip edges
+    b.box((0, (m["hip"] + m["shoulder"]) / 2 - 0.010, td / 2 + 0.004), (0.150, m["shoulder"] - m["hip"] - 0.030, 0.016),
+          SHIRT, mat="surface")
+    b.box((0, (m["hip"] + m["shoulder"]) / 2 + 0.030, td / 2 + 0.014), (0.048, 0.190, 0.014), TIE, mat="surface")
+    b.box((0, m["shoulder"] - 0.062, td / 2 + 0.016), (0.070, 0.044, 0.014), TIE, mat="surface")
+    for sx in (-1, 1):
+        b.box((sx * 0.086, m["shoulder"] - 0.086, td / 2 + 0.010), (0.080, 0.170, 0.018), COAT_D, mat="surface",
+              rot=rot_matrix(0, 0, sx * 9))
+        b.box((sx * 0.050, m["shoulder"] - 0.012, td / 2 - 0.030), (0.108, 0.052, 0.090), SHIRT, mat="surface",
+              rot=rot_matrix(-14, 0, 0))
+
+    # briefcase hanging from the -X hand
+    cs_y = m["arm_bot"] - 0.150
+    cs_x = -m["arm_x"] - 0.070
+    b.box((cs_x, cs_y, 0.030), (0.100, 0.250, 0.330), CASE, mat="surface")
+    b.box((cs_x - 0.052, cs_y, 0.030), (0.014, 0.230, 0.310), CASE_D, mat="surface")
+    b.box((cs_x, cs_y + 0.020, 0.030), (0.106, 0.016, 0.334), CASE_D, mat="surface")
+    for sz in (-0.090, 0.150):
+        b.box((cs_x - 0.055, cs_y + 0.010, sz), (0.016, 0.032, 0.036), "#a89a6e", mat="metal")
+    b.box((cs_x + 0.010, cs_y + 0.152, 0.030), (0.026, 0.070, 0.090), CASE_D, mat="surface")   # handle
+    b.box((cs_x + 0.010, cs_y + 0.190, 0.030), (0.030, 0.040, 0.050), SKIN_D, mat="surface")   # hand
+
+    # phone in the other hand, held out in front of the hip
+    b.box((m["arm_x"] - 0.030, m["arm_bot"] + 0.050, td / 2 + 0.030), (0.022, 0.130, 0.076), "#23262b",
+          mat="surface", rot=rot_matrix(-16, 0, 0))
+    b.box((m["arm_x"] - 0.030, m["arm_bot"] + 0.050, td / 2 + 0.042), (0.008, 0.108, 0.060),
+          "#7fa6bd", mat="emissive_window", rot=rot_matrix(-16, 0, 0))
+
+    # face with glasses
+    _npc_face(b, m["head_c"], m["face_z"], eye="#342b25", brow=HAIR, mouth="#8a5048",
+              glasses=FRAME, nose=SKIN_D)
+
+    b.normalize(None)
+    return b
+
+
 # =================================================================== main ====
 BUILDS = [
     ("reststop_main", build_reststop_main, {
@@ -1080,6 +1494,31 @@ BUILDS = [
         "role": "park bench prop",
         "description": "Wooden seat and backrest slats on iron side frames with armrests; two fallen leaves "
                        "and a mug left on the seat.",
+    }),
+    # --- batch 2: customers ------------------------------------------------
+    ("npc_traveler", build_npc_traveler, {
+        "role": "customer - backpacker", "height_m": 1.15,
+        "description": "Chibi backpacker (~2.6 heads): khaki bucket hat, olive field jacket with chest "
+                       "pockets, canvas pack with a bedroll and side pocket, camera on a chest strap, "
+                       "canteen and a towel on the hips. Faces +Z.",
+    }),
+    ("npc_driver", build_npc_driver, {
+        "role": "customer - bus/truck driver", "height_m": 1.21,
+        "description": "Chibi driver, stockier: navy cap with a gold badge, hi-vis vest with reflective "
+                       "chest/waist bands over a rolled-sleeve work shirt, moustache and stubble, tumbler "
+                       "in the -X hand. Faces +Z.",
+    }),
+    ("npc_hiker", build_npc_hiker, {
+        "role": "customer - hiker", "height_m": 1.13,
+        "description": "Chibi hiker: wide khaki brim hat, red shell jacket with a navy yoke and side panels, "
+                       "beige cargo trousers with knee patches, blue daypack, a trekking pole in each hand. "
+                       "Faces +Z.",
+    }),
+    ("npc_office", build_npc_office, {
+        "role": "customer - business traveller", "height_m": 1.23,
+        "description": "Chibi business traveller, tallest: navy overcoat with lapels and buttons over a shirt "
+                       "and tie, neat dark hair, glasses, leather briefcase in the -X hand and a phone in "
+                       "the other. Faces +Z.",
     }),
 ]
 

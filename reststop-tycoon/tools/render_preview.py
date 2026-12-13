@@ -253,7 +253,8 @@ def main():
     m = {n: load_model(n) for n in (
         "reststop_main", "snack_stall", "car_sedan", "parking_tile",
         "car_bus", "car_suv", "tree_pine", "tree_autumn", "gazebo",
-        "road_tile", "grass_tile", "props_streetlamp", "props_bench")}
+        "road_tile", "grass_tile", "props_streetlamp", "props_bench",
+        "npc_traveler", "npc_driver", "npc_hiker", "npc_office")}
 
     jobs = [
         ("reststop_main.png", [(m["reststop_main"], (0, 0, 0), 0)], (0, 1.95, 0), 19.0, (1440, 1080),
@@ -285,6 +286,15 @@ def main():
          -35, -40, "props_streetlamp   1.41 x 3.32 x 0.87 m", (-3, 3, -3, 3)),
         ("props_bench.png", [(m["props_bench"], (0, 0, 0), 0)], (0, 0.42, 0), 5.4, (1100, 800),
          -35, -40, "props_bench   1.75 x 0.94 x 0.59 m", (-3, 3, -3, 3)),
+        # --- batch 2: customers -----------------------------------------
+        ("npc_traveler.png", [(m["npc_traveler"], (0, 0, 0), 0)], (0, 0.62, 0), 3.9, (900, 1150),
+         -35, -40, "npc_traveler   0.66 x 1.24 x 0.60 m (~2.6 heads)", (-2, 2, -2, 2)),
+        ("npc_driver.png", [(m["npc_driver"], (0, 0, 0), 0)], (0, 0.63, 0), 3.9, (900, 1150),
+         -35, -40, "npc_driver   0.73 x 1.27 x 0.46 m (~2.6 heads)", (-2, 2, -2, 2)),
+        ("npc_hiker.png", [(m["npc_hiker"], (0, 0, 0), 0)], (0, 0.62, 0), 3.9, (900, 1150),
+         -35, -40, "npc_hiker   0.72 x 1.23 x 0.54 m (~2.6 heads)", (-2, 2, -2, 2)),
+        ("npc_office.png", [(m["npc_office"], (0, 0, 0), 0)], (0, 0.59, 0), 3.9, (900, 1150),
+         -35, -40, "npc_office   0.75 x 1.28 x 0.41 m (~2.6 heads)", (-2, 2, -2, 2)),
     ]
     for name, inst, target, dist, size, yw, pt, title, ground in jobs:
         p = render(inst, os.path.join(OUT, name), np.array(target, dtype=float), dist, size=size,
@@ -311,9 +321,20 @@ def main():
     inst.append((m["tree_autumn"], (8.6, 0, 1.4), 0))
     inst.append((m["props_streetlamp"], (3.0, 0, 1.1), 0))
     inst.append((m["props_bench"], (-1.4, 0, 0.65), 0))
+    # --- batch 2: four customers using the rest stop ------------------------
+    inst.append((m["npc_traveler"], (-7.15, 0.06, 1.15), 178))   # ordering at the snack stall
+    inst.append((m["npc_office"], (-0.20, 0, 0.76), 186))       # heading into the main hall
+    inst.append((m["npc_hiker"], (4.05, 0, 6.35), -28))         # strolling over to the gazebo
+    inst.append((m["npc_driver"], (0.55, 0, 4.30), 104))        # just stepped off the coach
     p = render(inst, os.path.join(OUT, "scene_grid_test.png"), np.array([1.8, 1.15, 2.2]), 30.0,
                size=(1600, 1050), yaw=-35, pitch=-40, ground=(-15, 15, -8, 14),
                title="Grid test — 1 tile = 2.0 m, every model placed by its floor-centre pivot")
+    print(p)
+
+    # ---- customers close-up: the same scene, framed on the four NPCs ----
+    p = render(inst, os.path.join(OUT, "scene_npcs.png"), np.array([-2.1, 1.0, 2.3]), 20.0,
+               size=(1650, 980), yaw=-35, pitch=-33, ground=(-15, 15, -8, 14),
+               title="Customers — npc_traveler (stall) · npc_office (hall) · npc_driver (coach) · npc_hiker (gazebo)")
     print(p)
 
 

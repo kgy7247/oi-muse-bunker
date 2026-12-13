@@ -61,8 +61,18 @@ SPEC = {
     "grass_tile": (2.0, 0.14, 2.0),
     "props_streetlamp": (None, None, None),   # free size: only positive extents + pivot
     "props_bench": (None, None, None),
+    # --- batch 2: customers (free footprint, height range checked below) ----
+    "npc_traveler": (None, None, None),
+    "npc_driver": (None, None, None),
+    "npc_hiker": (None, None, None),
+    "npc_office": (None, None, None),
 }
 TOL = 0.002  # 2 mm
+
+# chibi customers: 1.15-1.35 m tall, footprint that fits beside a parked car
+NPC_MODELS = ("npc_traveler", "npc_driver", "npc_hiker", "npc_office")
+NPC_HEIGHT_M = (1.15, 1.35)
+NPC_FOOTPRINT_MAX = (0.95, 0.85)   # (x, z) in metres
 
 # footprints that must land on the 2.0 m tile grid
 TILE_MODELS = ("reststop_main", "snack_stall", "parking_tile", "gazebo", "road_tile", "grass_tile")
@@ -188,6 +198,14 @@ def audit(name, path, expected):
     if name in TILE_MODELS:
         if abs(ext[0] / 2.0 - round(ext[0] / 2.0)) > 1e-6 or abs(ext[2] / 2.0 - round(ext[2] / 2.0)) > 1e-6:
             errors.append("footprint is not a whole number of 2.0 m tiles")
+    # customer height range + standing footprint
+    if name in NPC_MODELS:
+        if not (NPC_HEIGHT_M[0] <= ext[1] <= NPC_HEIGHT_M[1]):
+            errors.append(f"height {ext[1]:.3f} m outside the NPC range "
+                          f"{NPC_HEIGHT_M[0]}..{NPC_HEIGHT_M[1]} m")
+        if ext[0] > NPC_FOOTPRINT_MAX[0] or ext[2] > NPC_FOOTPRINT_MAX[1]:
+            errors.append(f"footprint {ext[0]:.2f} x {ext[2]:.2f} m is wider than a customer may be "
+                          f"({NPC_FOOTPRINT_MAX[0]} x {NPC_FOOTPRINT_MAX[1]} m)")
 
     # -- pygltflib (optional second reader) ------------------------------
     if not HAVE_PYGLTFLIB:
@@ -256,7 +274,7 @@ def audit_data_refs():
     with open(data_path) as fh:
         data = json.load(fh)
     refs = []
-    for group in ("vehicles", "facilities"):
+    for group in ("vehicles", "facilities", "npcs"):
         for key, entry in data.get(group, {}).items():
             for field in ("model", "sprite"):
                 if field in entry:

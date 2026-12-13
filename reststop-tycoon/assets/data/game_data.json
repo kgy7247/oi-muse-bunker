@@ -1,9 +1,9 @@
 {
   "schema": "reststop-tycoon/game_data",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "updated": "2026-12-14",
   "title": "시골 휴게소 힐링 타이쿤",
-  "note": "1차 배치 기본 수치입니다. 웹 수치 루프에서 그대로 읽어 쓰고, 밸런스는 이 파일만 고쳐서 조정하세요. 모든 시간은 초, 금액은 원(KRW)입니다.",
+  "note": "차량·시설·손님 수치입니다. 웹 수치 루프에서 그대로 읽어 쓰고, 밸런스는 이 파일만 고쳐서 조정하세요. 모든 시간은 초, 금액은 원(KRW), 거리는 m입니다.",
   "units": {
     "time": "sec",
     "money": "KRW",
@@ -152,6 +152,89 @@
       "sprite": "assets/web_sprites/props_bench.png",
       "level_1": { "build_cost": 9000, "mood_bonus": 0.02 },
       "note": "싸고 효과는 작지만 조경 점수를 채워 평판 상승을 돕습니다."
+    }
+  },
+  "npcs": {
+    "note": "2차 배치 손님 4종. spawn_weight = 손님 한 명이 이 캐릭터일 확률(합 1.0). vehicle_affinity = 그 차량에서 내린 손님이 이 캐릭터일 확률(차량별 합 1.0). facility_weights = 내린 뒤 향하는 시설 비율(합 1.0)이고 preferred_facility 는 그중 최대값입니다. spend_multiplier 는 차량 기본 객단가에 곱하는 값, stay_bonus_sec 는 차량 체류 시간에 더하는 초입니다.",
+    "traveler": {
+      "display_name": "배낭 여행객",
+      "model": "assets/models/npc_traveler.glb",
+      "sprite": "assets/web_sprites/npc_traveler.png",
+      "height_m": 1.242,
+      "spawn_weight": 0.30,
+      "vehicle_affinity": { "sedan": 0.55, "suv": 0.30, "bus": 0.15 },
+      "facility_weights": { "reststop_main": 0.25, "snack_stall": 0.55, "gazebo": 0.20 },
+      "preferred_facility": "snack_stall",
+      "spend_multiplier": 0.90,
+      "stay_bonus_sec": 3,
+      "walk_speed_mps": 0.90,
+      "tip_bonus": 0.00,
+      "lines": {
+        "enter": ["사진 찍기 좋은 데네요", "여기서 한 장만 찍고 갈게요", "버스 시간까지 20분이네"],
+        "order": ["붕어빵 하나 주세요", "따뜻한 커피 한 잔", "수통에 물 좀 채울 수 있어요?"],
+        "happy": ["이 노을 진짜예요?", "필름 아껴야겠다", "여기 다시 오고 싶네"],
+        "leave": ["좋은 곳 알아봤어요", "다음엔 텐트 들고 올게요"]
+      }
+    },
+    "driver": {
+      "display_name": "버스 기사님",
+      "model": "assets/models/npc_driver.glb",
+      "sprite": "assets/web_sprites/npc_driver.png",
+      "height_m": 1.267,
+      "spawn_weight": 0.20,
+      "vehicle_affinity": { "sedan": 0.05, "suv": 0.10, "bus": 0.85 },
+      "facility_weights": { "reststop_main": 0.25, "snack_stall": 0.60, "gazebo": 0.15 },
+      "preferred_facility": "snack_stall",
+      "spend_multiplier": 1.15,
+      "stay_bonus_sec": 2,
+      "walk_speed_mps": 1.05,
+      "tip_bonus": 0.01,
+      "lines": {
+        "enter": ["화장실 10분! 그 사이에 뭐 좀", "기사 식당 있어요?", "버스 세워둘 데 어디예요?"],
+        "order": ["텀블러에 커피 좀 채워주세요", "떡볶이 두 그릇이요"],
+        "happy": ["역시 휴게소가 최고야", "이 국물이 힘이다"],
+        "leave": ["출발한다, 다들 타세요!", "다음 정류장까지 한 시간"]
+      }
+    },
+    "hiker": {
+      "display_name": "등산객",
+      "model": "assets/models/npc_hiker.glb",
+      "sprite": "assets/web_sprites/npc_hiker.png",
+      "height_m": 1.231,
+      "spawn_weight": 0.22,
+      "vehicle_affinity": { "sedan": 0.35, "suv": 0.50, "bus": 0.15 },
+      "facility_weights": { "reststop_main": 0.15, "snack_stall": 0.30, "gazebo": 0.55 },
+      "preferred_facility": "gazebo",
+      "spend_multiplier": 1.05,
+      "stay_bonus_sec": 6,
+      "walk_speed_mps": 0.75,
+      "tip_bonus": 0.02,
+      "lines": {
+        "enter": ["정상까지 몇 시간이죠?", "여기 전망대 있어요?", "다리 좀 풀고 갈게요"],
+        "order": ["식혜 하나요", "주먹밥 두 개 주세요"],
+        "happy": ["여기 앉으니까 살 것 같네", "하늘 색이 예술이다"],
+        "leave": ["다음 산은 어디로 갈까", "오늘 코스 끝!"]
+      }
+    },
+    "office": {
+      "display_name": "출장 직장인",
+      "model": "assets/models/npc_office.glb",
+      "sprite": "assets/web_sprites/npc_office.png",
+      "height_m": 1.275,
+      "spawn_weight": 0.28,
+      "vehicle_affinity": { "sedan": 0.60, "suv": 0.10, "bus": 0.30 },
+      "facility_weights": { "reststop_main": 0.60, "snack_stall": 0.30, "gazebo": 0.10 },
+      "preferred_facility": "reststop_main",
+      "spend_multiplier": 1.25,
+      "stay_bonus_sec": -2,
+      "walk_speed_mps": 1.15,
+      "tip_bonus": 0.01,
+      "lines": {
+        "enter": ["회의 30분 남았는데", "여기 와이파이 터져요?", "주차 어디에 하죠?"],
+        "order": ["국밥 빨리 하나요", "아메리카노 한 잔만요"],
+        "happy": ["이 정도면 시간 맞겠다", "의외로 맛있네"],
+        "leave": ["다음에 또 들르죠", "영업 이익 나면 또 와요"]
+      }
     }
   },
   "intro": {

@@ -714,6 +714,216 @@
       },
       "errors": [],
       "warnings": []
+    },
+    "npc_traveler": {
+      "info": {
+        "generator": "reststop-tycoon glb_builder (hand-written glTF 2.0)",
+        "bytes": 126720,
+        "triangles": 932,
+        "vertices": 2796,
+        "materials": [
+          "M_Glass",
+          "M_Metal",
+          "M_Surface"
+        ],
+        "meshes": [
+          "npc_traveler_surface",
+          "npc_traveler_metal",
+          "npc_traveler_glass"
+        ],
+        "extensionsUsed": [],
+        "bbox_min": [
+          -0.33,
+          0.0,
+          -0.2995
+        ],
+        "bbox_max": [
+          0.33,
+          1.242,
+          0.2995
+        ],
+        "extents": [
+          0.6601,
+          1.242,
+          0.599
+        ],
+        "pygltflib": "ok",
+        "trimesh": {
+          "geometries": 3,
+          "faces": 932,
+          "empty_geometries": 0,
+          "bounds_min": [
+            -0.33,
+            0.0,
+            -0.2995
+          ],
+          "bounds_max": [
+            0.33,
+            1.242,
+            0.2995
+          ],
+          "has_vertex_colors": false
+        }
+      },
+      "errors": [],
+      "warnings": []
+    },
+    "npc_driver": {
+      "info": {
+        "generator": "reststop-tycoon glb_builder (hand-written glTF 2.0)",
+        "bytes": 113668,
+        "triangles": 840,
+        "vertices": 2520,
+        "materials": [
+          "M_Metal",
+          "M_Surface"
+        ],
+        "meshes": [
+          "npc_driver_surface",
+          "npc_driver_metal"
+        ],
+        "extensionsUsed": [],
+        "bbox_min": [
+          -0.367,
+          0.0,
+          -0.2292
+        ],
+        "bbox_max": [
+          0.367,
+          1.2666,
+          0.2292
+        ],
+        "extents": [
+          0.734,
+          1.2666,
+          0.4584
+        ],
+        "pygltflib": "ok",
+        "trimesh": {
+          "geometries": 2,
+          "faces": 840,
+          "empty_geometries": 0,
+          "bounds_min": [
+            -0.367,
+            0.0,
+            -0.2292
+          ],
+          "bounds_max": [
+            0.367,
+            1.2666,
+            0.2292
+          ],
+          "has_vertex_colors": false
+        }
+      },
+      "errors": [],
+      "warnings": []
+    },
+    "npc_hiker": {
+      "info": {
+        "generator": "reststop-tycoon glb_builder (hand-written glTF 2.0)",
+        "bytes": 105716,
+        "triangles": 780,
+        "vertices": 2340,
+        "materials": [
+          "M_Metal",
+          "M_Surface"
+        ],
+        "meshes": [
+          "npc_hiker_surface",
+          "npc_hiker_metal"
+        ],
+        "extensionsUsed": [],
+        "bbox_min": [
+          -0.3615,
+          0.0,
+          -0.271
+        ],
+        "bbox_max": [
+          0.3615,
+          1.2313,
+          0.271
+        ],
+        "extents": [
+          0.7229,
+          1.2313,
+          0.542
+        ],
+        "pygltflib": "ok",
+        "trimesh": {
+          "geometries": 2,
+          "faces": 780,
+          "empty_geometries": 0,
+          "bounds_min": [
+            -0.3615,
+            0.0,
+            -0.271
+          ],
+          "bounds_max": [
+            0.3615,
+            1.2313,
+            0.271
+          ],
+          "has_vertex_colors": false
+        }
+      },
+      "errors": [],
+      "warnings": []
+    },
+    "npc_office": {
+      "info": {
+        "generator": "reststop-tycoon glb_builder (hand-written glTF 2.0)",
+        "bytes": 108412,
+        "triangles": 792,
+        "vertices": 2376,
+        "materials": [
+          "M_EmissiveWindow",
+          "M_Metal",
+          "M_Surface"
+        ],
+        "meshes": [
+          "npc_office_surface",
+          "npc_office_metal",
+          "npc_office_emissive_window"
+        ],
+        "extensionsUsed": [
+          "KHR_materials_emissive_strength"
+        ],
+        "bbox_min": [
+          -0.376,
+          0.0,
+          -0.2029
+        ],
+        "bbox_max": [
+          0.376,
+          1.2752,
+          0.2029
+        ],
+        "extents": [
+          0.752,
+          1.2752,
+          0.4057
+        ],
+        "pygltflib": "ok",
+        "trimesh": {
+          "geometries": 3,
+          "faces": 792,
+          "empty_geometries": 0,
+          "bounds_min": [
+            -0.376,
+            0.0,
+            -0.2029
+          ],
+          "bounds_max": [
+            0.376,
+            1.2752,
+            0.2029
+          ],
+          "has_vertex_colors": false
+        }
+      },
+      "errors": [],
+      "warnings": []
     }
   },
   "errors": 0,
@@ -723,7 +933,7 @@
   },
   "data_refs": {
     "info": {
-      "refs": 18,
+      "refs": 26,
       "missing": [],
       "png_checked": true
     },

@@ -1,6 +1,6 @@
 # 휴게소 타이쿤 — 샘플 3D 에셋 (Godot 4 · 웹)
 
-「시골 휴게소 힐링 타이쿤」 샘플 씬용 **로우폴리 복셀풍 미니어처 13종**입니다.
+「시골 휴게소 힐링 타이쿤」 샘플 씬용 **로우폴리 복셀풍 미니어처 13종 + 손님 캐릭터 4종(2차 배치)**입니다.
 아기자기한 블록형 3D, 따뜻한 나무·기와·아스팔트 톤, 노을 조명에 맞춘 알전구/창문 발광을 포함합니다.
 같은 에셋을 웹(2D 스프라이트)에서도 쓸 수 있게 **투명 배경 PNG 스프라이트 + 이음매 없는 바닥 타일**을 같이 넣었습니다.
 
@@ -19,9 +19,15 @@
 | `gazebo.glb` — 전망대 정자 | 4.00 × 4.61 × 4.00 | 2 × 2 | ![](previews/gazebo.png) |
 | `props_streetlamp.glb` — 가로등 | 1.41 × 3.32 × 0.87 | — | ![](previews/props_streetlamp.png) |
 | `props_bench.glb` — 나무 벤치 | 1.75 × 0.94 × 0.59 | — | ![](previews/props_bench.png) |
+| `npc_traveler.glb` — 배낭 여행객 | 0.66 × 1.24 × 0.60 | — | ![](previews/npc_traveler.png) |
+| `npc_driver.glb` — 버스 기사님 | 0.73 × 1.27 × 0.46 | — | ![](previews/npc_driver.png) |
+| `npc_hiker.glb` — 등산객 | 0.72 × 1.23 × 0.54 | — | ![](previews/npc_hiker.png) |
+| `npc_office.glb` — 출장 직장인 | 0.75 × 1.28 × 0.41 | — | ![](previews/npc_office.png) |
 
 그리드 배치 검증 장면: `previews/scene_grid_test.png`
-(본관 + 가판대(본관 옆 전면) + 도로 + 주차면 + 버스/SUV/세단 + 나무 + 정자 + 소품 배치)
+(본관 + 가판대(본관 옆 전면) + 도로 + 주차면 + 버스/SUV/세단 + 나무 + 정자 + 소품 + 손님 4종 배치)
+손님 사용 장면 클로즈업: `previews/scene_npcs.png`
+(가판대 `npc_traveler` · 본관 앞 `npc_office` · 버스 옆 `npc_driver` · 정자로 가는 `npc_hiker`)
 
 ## 규격 요약
 
@@ -30,16 +36,18 @@
 - **정면 = +Z** (간판·출입구·카운터가 보이는 쪽), 합의된 카메라 리그(yaw −35°)가 +Z 쪽에서 봅니다
 - **플랫 셰이딩**(면별 노멀) + **COLOR_0 선형 버텍스 컬러** → 색은 메시에 들어 있고 머티리얼은 흰 base
 - 발광: `KHR_materials_emissive_strength` (창문 1.15, 알전구 3.0, 헤드라이트 3.5, 테일라이트 3.0)
+- **손님 캐릭터 4종**: 약 2.6등신 치비 비율, 키 **1.23~1.28 m**(검사 허용 1.15~1.35 m), 1×1 m 안에 서는 발자국
+  (세단 1.40 m·벤치 좌판 0.45 m·가판대 카운터 0.95 m 옆에 세워도 비율이 맞습니다)
 - **바닥 타일 높이**: `road_tile`·`grass_tile`은 두께 0.14 m → `y = −0.14`에 놓으면 표면이 정확히 `y = 0`.
   `parking_tile`은 얇은 패드(상면 ≈ 0.04)라 `y = 0`에 놓습니다.
 
 ## 폴더
 
 ```
-assets/models/        13종 .glb
+assets/models/        17종 .glb (시설·차량·타일·소품 13 + 손님 4)
 assets/godot_spec/    scene_spec.md (규격서) · sunset_lighting.gd (노을 리그) · shadow_blob_decal.png
-assets/web_sprites/   13종 투명 PNG(768px) + road/grass 이음매 타일(512px) + manifest.json
-assets/data/          game_data.json (차량 밸런스 · 시설 수치 · 인트로 4컷 · 말풍선)
+assets/web_sprites/   17종 투명 PNG(768px) + road/grass 이음매 타일(512px) + manifest.json
+assets/data/          game_data.json (차량 밸런스 · 시설 수치 · 손님 4종 · 인트로 4컷 · 말풍선)
 previews/             노을 라이팅 오프스크린 렌더 (z-buffer, 실제 .glb 로드)
 tools/                glb_builder.py · build_models.py · validate_models.py
                       render_preview.py · render_sprites.py
@@ -93,7 +101,7 @@ python3 tools/render_sprites.py     # assets/web_sprites/*.png 재렌더 (투명
 
 ## 성능
 
-13종 합계 **16,928 삼각형 / 50,784 버텍스**, 반투명 없음, 텍스처 없음(버텍스 컬러만).
+17종 합계 **20,272 삼각형 / 60,816 버텍스**, 반투명 없음, 텍스처 없음(버텍스 컬러만).
 알전구는 모두 Emissive 머티리얼이라 실광원 부담이 없습니다.
 
 ## 게임 수치
@@ -101,3 +109,16 @@ python3 tools/render_sprites.py     # assets/web_sprites/*.png 재렌더 (투명
 `assets/data/game_data.json` — 차량별(`sedan`/`suv`/`bus`) `stop_weight`, 탑승 인원, 체류 시간,
 객단가, 이탈 조건(`wait_sec`, `no_parking`, `sold_out`), 시설(본관·가판대·주차면·정자·가로등·벤치)
 기본 수치와 업그레이드, 인트로 4컷 대사, 손님 말풍선(입장/주문/만족/대기짜증/노을/이탈)이 한 파일에 들어 있습니다.
+
+`npcs` 섹션(2차 배치) — 손님 4종(`traveler`/`driver`/`hiker`/`office`)마다
+표시명·모델·스프라이트·키(m)·`spawn_weight`(손님 한 명이 이 캐릭터일 확률, 합 1.0),
+`vehicle_affinity`(세단/SUV/버스별 등장 확률, 차량별 합 1.0), `facility_weights` +
+`preferred_facility`(내린 뒤 향하는 시설 비율과 최우선 시설), `spend_multiplier`(차량 객단가 배수),
+`stay_bonus_sec`, `walk_speed_mps`, `tip_bonus`, 전용 대사(`enter`/`order`/`happy`/`leave`)가 있습니다.
+
+| 손님 | 키 | 선호 시설 | 객단가 배수 | 차량 비중 (세단/SUV/버스) |
+|---|---|---|---|---|
+| `traveler` 배낭 여행객 | 1.24 m | `snack_stall` | ×0.90 | 0.55 / 0.30 / 0.15 |
+| `driver` 버스 기사님 | 1.27 m | `snack_stall` | ×1.15 | 0.05 / 0.10 / 0.85 |
+| `hiker` 등산객 | 1.23 m | `gazebo` | ×1.05 | 0.35 / 0.50 / 0.15 |
+| `office` 출장 직장인 | 1.28 m | `reststop_main` | ×1.25 | 0.60 / 0.10 / 0.30 |

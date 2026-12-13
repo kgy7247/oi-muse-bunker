@@ -151,7 +151,8 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     names = ["reststop_main", "snack_stall", "car_sedan", "parking_tile",
              "car_bus", "car_suv", "tree_pine", "tree_autumn", "gazebo",
-             "road_tile", "grass_tile", "props_streetlamp", "props_bench"]
+             "road_tile", "grass_tile", "props_streetlamp", "props_bench",
+             "npc_traveler", "npc_driver", "npc_hiker", "npc_office"]
     models = {n: rp.load_model(n) for n in names}
     manifest = {"camera": {"fov_deg": FOV, "pitch_deg": PITCH, "yaw_deg": YAW,
                            "light": "sunset key #ffb07a (same as previews/)",
