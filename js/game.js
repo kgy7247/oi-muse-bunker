@@ -262,18 +262,30 @@
 
     /* perspective grid on the floor below the walkway */
     var fy = groundY + 14;
-    for (var gx = -80; gx < ART_W + 80; gx += 15) {
-      c.strokeStyle = 'rgba(143,99,255,.20)';
+    var vpx = ART_W / 2;
+    for (var gx = -ART_W * 2; gx <= ART_W * 3; gx += 34) {
+      c.strokeStyle = 'rgba(143,99,255,.26)';
       c.beginPath();
       c.moveTo(gx, artH);
-      c.lineTo(gx + (gx - ART_W / 2) * 0.10, fy);
+      c.lineTo(vpx + (gx - vpx) * 0.07, fy);
       c.stroke();
     }
-    for (var gy = fy + 4; gy < artH; gy += 6) {
-      var t2 = (gy - fy) / Math.max(1, artH - fy);
-      c.strokeStyle = 'rgba(53,240,224,' + (0.03 + 0.20 * t2) + ')';
-      c.beginPath(); c.moveTo(0, gy); c.lineTo(ART_W, gy); c.stroke();
+    var yy = fy, gstep = 3.2;
+    while (yy < artH) {
+      var t2 = (yy - fy) / Math.max(1, artH - fy);
+      c.strokeStyle = 'rgba(53,240,224,' + (0.03 + 0.22 * t2) + ')';
+      c.beginPath(); c.moveTo(0, yy); c.lineTo(ART_W, yy); c.stroke();
+      gstep *= 1.3; yy += gstep;
     }
+    /* vertical neon bleed from the skyline into the wet floor */
+    c.globalAlpha = 0.10;
+    for (var nb = 0; nb < 10; nb++) {
+      var bx2 = Math.floor(R() * ART_W);
+      var wid = 1 + Math.floor(R() * 2);
+      c.fillStyle = R() > 0.5 ? '#35f0e0' : '#ff48c8';
+      c.fillRect(bx2, fy, wid, 6 + Math.floor(R() * 10));
+    }
+    c.globalAlpha = 1;
 
     /* neon reflections on the wet floor */
     c.globalAlpha = 0.16;
