@@ -61,6 +61,20 @@ STEEL_C = "#8d959c"
 PAINT_M = "#3f6fa8"   # 남자 픽토그램 판
 PAINT_W = "#b24f6f"   # 여자 픽토그램 판
 TILE_WHITE = "#e2ddcf"
+# 6차 배치 안내 표지판: 색상 코딩(화장실 파랑 · 주차 청록 · 정자/벤치 주황)
+SIGN_BLUE = "#2f6fb5"
+SIGN_BLUE_D = "#23558c"
+SIGN_TEAL = "#1d8a83"
+SIGN_TEAL_D = "#156a65"
+SIGN_ORANGE = "#d9822f"
+SIGN_ORANGE_D = "#ac6421"
+SIGN_FRAME = "#37464e"
+SIGN_INK = "#2a2f33"
+SIGN_PAPER = "#f3ecdd"
+GRAVEL = "#b9b2a3"
+GRAVEL_D = "#9d968a"
+SUN_SKY = ["#f7d79b", "#f6bd7e", "#f09a63", "#e2735b", "#c25c6b", "#8f5177"]
+SUN_RIDGE = ["#6a4157", "#4d3349", "#3a2a3c"]
 
 
 # ------------------------------------------------------------------ helpers --
@@ -2043,6 +2057,379 @@ def build_storage() -> ModelBuilder:
 
 
 # =================================================================== main ====
+# =========================================================== 6차: SIGNAGE ====
+# 안내 표지판 3종 (뮤즈 msg 170 확정 스펙).
+#   * 글자 대신 픽토그램 + 색상 코딩: 화장실 파랑 / 주차 청록 / 정자·벤치 주황.
+#     글자는 노을 게시판(sign_sunset)의 작은 명판 '노을전망' 4자만.
+#   * 새 머티리얼 0개 — M_Surface / M_Wood / M_EmissiveWindow / M_EmissiveWarm 만.
+#     픽토그램 획(면적이 작음)과 지주 상단 작은 등은 M_EmissiveWarm, 넓은 조명판은
+#     더 부드러운 M_EmissiveWindow(1.15)를 씁니다.
+#   * 발자국은 바닥 포장 패드가 정확히 타일 크기(2.0x2.0 / 4.0x2.0)를 채우므로
+#     normalize 배율이 1.0 이고 원근 왜곡이 없습니다.
+SIGN_Y0 = 0.07          # 포장 패드 윗면 높이
+
+
+def _sign_pad(b: ModelBuilder, w: float, d: float, pad: str = STONE,
+              curb: str = "#847d70", top: float = 0.06) -> None:
+    """Paved footing that fixes the model footprint to the tile size."""
+    b.box((0, top / 2, 0), (w, top, d), pad, mat="surface")
+    b.box((0, top + 0.006, 0), (w - 0.34, 0.012, d - 0.34), GRAVEL, mat="surface")
+    if w > 2.4 or d > 2.4:
+        b.box((0, top + 0.011, 0), (w - 1.10, 0.010, d - 0.90), GRAVEL_D, mat="surface")
+    for (cx, cz, sx, sz) in ((0, d / 2 - 0.055, w, 0.11), (0, -d / 2 + 0.055, w, 0.11),
+                             (w / 2 - 0.055, 0, 0.11, d), (-w / 2 + 0.055, 0, 0.11, d)):
+        b.box((cx, top + 0.010, cz), (sx, 0.020, sz), curb, mat="surface")
+
+
+def _glyph(b: ModelBuilder, cx: float, cy: float, z: float, blocks, col,
+           mat: str = "emissive_warm", thick: float = 0.012) -> None:
+    """Flat pictogram built from (dx, dy, w, h) bars on a +Z face."""
+    for dx, dy, w, h in blocks:
+        b.box((cx + dx, cy + dy, z), (w, h, thick), col, mat=mat)
+
+
+def _glyph_toilet(s: float):
+    """Man + woman door-sign pair (metres, s = overall scale)."""
+    out = []
+    for sgn in (-1, 1):
+        ox = sgn * 0.060 * s
+        if sgn < 0:      # man: straight torso and legs
+            out += [(ox, 0.070 * s, 0.044 * s, 0.044 * s),
+                    (ox, -0.004 * s, 0.064 * s, 0.074 * s),
+                    (ox - 0.018 * s, -0.078 * s, 0.022 * s, 0.056 * s),
+                    (ox + 0.018 * s, -0.078 * s, 0.022 * s, 0.056 * s)]
+        else:            # woman: narrower head and a flared dress
+            out += [(ox, 0.074 * s, 0.038 * s, 0.038 * s),
+                    (ox, 0.014 * s, 0.058 * s, 0.058 * s),
+                    (ox, -0.038 * s, 0.086 * s, 0.048 * s),
+                    (ox - 0.017 * s, -0.084 * s, 0.019 * s, 0.044 * s),
+                    (ox + 0.017 * s, -0.084 * s, 0.019 * s, 0.044 * s)]
+    return out
+
+
+def _glyph_pavilion(s: float):
+    """Lookout pavilion: stepped roof, two posts, floor slab."""
+    return [(0.0, 0.080 * s, 0.208 * s, 0.036 * s),
+            (0.0, 0.112 * s, 0.132 * s, 0.030 * s),
+            (0.0, 0.138 * s, 0.060 * s, 0.024 * s),
+            (-0.064 * s, -0.006 * s, 0.034 * s, 0.092 * s),
+            (0.064 * s, -0.006 * s, 0.034 * s, 0.092 * s),
+            (0.0, -0.058 * s, 0.184 * s, 0.028 * s)]
+
+
+def _glyph_bench(s: float):
+    return [(0.0, 0.052 * s, 0.198 * s, 0.028 * s),
+            (0.0, 0.006 * s, 0.214 * s, 0.028 * s),
+            (-0.076 * s, -0.046 * s, 0.028 * s, 0.074 * s),
+            (0.076 * s, -0.046 * s, 0.028 * s, 0.074 * s)]
+
+
+def _glyph_p(b: ModelBuilder, cx: float, cy: float, h: float, z: float, col,
+             mat: str = "emissive_warm", thick: float = 0.012) -> None:
+    """Big blocky 'P' (international parking pictogram), height h."""
+    top = cy + h / 2.0
+    t = 0.21 * h
+    wd = 0.64 * h
+    L = cx - wd / 2.0
+    b.box((L + t / 2, cy, z), (t, h, thick), col, mat=mat)
+    b.box((L + wd / 2, top - t / 2, z), (wd, t, thick), col, mat=mat)
+    b.box((L + wd / 2, top - 0.52 * h, z), (wd, t, thick), col, mat=mat)
+    b.box((L + wd - t / 2, top - 0.26 * h, z), (t, 0.52 * h, thick), col, mat=mat)
+
+
+def _arrow_x(b: ModelBuilder, x_from: float, x_to: float, cy: float, z: float,
+             thick: float, col, mat: str = "emissive_warm", head: float = 0.10) -> None:
+    """Flat arrow on a +Z face, pointing to +X (or -X when x_to < x_from)."""
+    sgn = 1.0 if x_to > x_from else -1.0
+    b.box(((x_from + x_to) / 2, cy, z), (abs(x_to - x_from), thick, 0.012), col, mat=mat)
+    xx = x_to
+    for dw, hh in ((head, thick * 3.0), (head, thick * 2.0), (head, thick * 1.1)):
+        b.box((xx + sgn * dw / 2, cy, z), (dw, hh, 0.012), col, mat=mat)
+        xx += sgn * dw
+
+
+def _blade_x(b: ModelBuilder, sgn: int, y: float, z: float, h: float,
+             reach: float, col: str, col_d: str) -> None:
+    """Direction blade in the XY plane from the post out to +-X, stepped voxel tip."""
+    x0 = sgn * 0.085
+    x1 = sgn * reach
+    b.box(((x0 + x1) / 2, y, z), (abs(x1 - x0), h, 0.075), col, mat="surface")
+    b.box(((x0 + x1) / 2, y - h / 2 + 0.022, z + 0.002), (abs(x1 - x0), 0.044, 0.079),
+          col_d, mat="surface")
+    xx = x1
+    for dw, hh in ((0.095, 0.78), (0.095, 0.50), (0.095, 0.24)):
+        b.box((xx + sgn * dw / 2, y, z), (dw, h * hh, 0.075), col, mat="surface")
+        xx += sgn * dw
+
+
+def _blade_z(b: ModelBuilder, y: float, z0: float, z1: float, h: float,
+             col: str, col_d: str) -> None:
+    """Direction blade in the YZ plane sticking out toward +Z (stepped voxel tip)."""
+    b.box((0, y, (z0 + z1) / 2), (0.075, h, z1 - z0), col, mat="surface")
+    b.box((0, y - h / 2 + 0.022, (z0 + z1) / 2), (0.079, 0.044, z1 - z0), col_d, mat="surface")
+    zz = z1
+    for dz, hh in ((0.090, 0.78), (0.090, 0.50), (0.090, 0.24)):
+        b.box((0, y, zz + dz / 2), (0.075, h * hh, dz), col, mat="surface")
+        zz += dz
+
+
+def _disc(b: ModelBuilder, cx: float, cy: float, z: float, r: float, col,
+          mat: str = "surface", steps: int = 5, thick: float = 0.012) -> None:
+    """Stepped voxel disc (sun / moon) on a +Z face."""
+    for i in range(steps):
+        yy = ((i + 0.5) / steps * 2.0 - 1.0) * r
+        half = r * math.sqrt(max(0.0, 1.0 - (yy / r) ** 2))
+        b.box((cx, cy + yy, z), (half * 2.0, (2.0 * r) / steps + 0.004, thick), col, mat=mat)
+
+
+# stroke table for the short Korean plaque on the sunset board (unit cell 0..1)
+_HANGUL = {
+    "노": [(0.50, 0.67, 0.80, 0.14), (0.50, 0.55, 0.14, 0.13),
+           (0.19, 0.29, 0.14, 0.40), (0.50, 0.12, 0.70, 0.14)],
+    "을": [(0.36, 0.83, 0.32, 0.13), (0.68, 0.83, 0.13, 0.23), (0.36, 0.60, 0.32, 0.13),
+           (0.22, 0.72, 0.13, 0.18),
+           (0.50, 0.48, 0.74, 0.13),
+           (0.50, 0.35, 0.64, 0.12), (0.80, 0.25, 0.12, 0.16),
+           (0.50, 0.14, 0.64, 0.12)],
+    "전": [(0.45, 0.88, 0.66, 0.12), (0.30, 0.75, 0.14, 0.18), (0.19, 0.60, 0.14, 0.18),
+           (0.62, 0.75, 0.14, 0.18), (0.73, 0.60, 0.14, 0.18),
+           (0.82, 0.50, 0.13, 0.56), (0.64, 0.50, 0.24, 0.12),
+           (0.22, 0.19, 0.13, 0.30), (0.50, 0.08, 0.66, 0.12)],
+    "망": [(0.40, 0.79, 0.36, 0.12), (0.40, 0.55, 0.36, 0.12),
+           (0.22, 0.67, 0.12, 0.36), (0.58, 0.67, 0.12, 0.36),
+           (0.82, 0.62, 0.12, 0.55), (0.68, 0.62, 0.16, 0.12),
+           (0.40, 0.30, 0.32, 0.11), (0.40, 0.08, 0.32, 0.11),
+           (0.24, 0.19, 0.11, 0.22), (0.56, 0.19, 0.11, 0.22)],
+}
+
+
+def _hangul_run(b: ModelBuilder, x0: float, y0: float, size: float, z: float,
+                text: str, col) -> None:
+    """Small blocky Korean plaque text (each glyph from the stroke table above)."""
+    for i, ch in enumerate(text):
+        bx = x0 + i * size * 1.12
+        for ux, uy, uw, uh in _HANGUL.get(ch, ()):
+            b.box((bx + ux * size, y0 + (uy - 0.5) * size, z),
+                  (uw * size, uh * size, 0.010), col, mat="surface")
+
+
+# ------------------------------------------------------------------ 1) 이정표 --
+def build_signpost() -> ModelBuilder:
+    """Fingerpost (뮤즈 6차 배치) — one 2.0 x 2.0 m tile, 2.53 m tall.
+
+    Three colour-coded direction blades on a wooden post: restroom (blue, -X),
+    parking (teal, +X) and the gazebo (orange, +Z toward the walker). Each blade
+    carries a stepped voxel arrow tip and a pictogram that is the glowing part; a
+    small warm lamp caps the post so the sign reads at night. Shared materials only.
+    """
+    b = ModelBuilder("signpost", front="+Z")
+    _sign_pad(b, 2.0, 2.0)
+
+    # --- stone footing + wooden post --------------------------------------
+    b.box((0, SIGN_Y0 + 0.065, 0), (0.60, 0.13, 0.60), "#8f887a", mat="surface")
+    b.box((0, SIGN_Y0 + 0.155, 0), (0.44, 0.05, 0.44), shift(rgba("#8f887a"), 0.93),
+          mat="surface")
+    post_bot, post_top = SIGN_Y0 + 0.18, 2.22
+    b.box((0, (post_bot + post_top) / 2, 0), (0.17, post_top - post_bot, 0.17),
+          WOOD_LIGHT, mat="wood")
+    for yy in (0.40, 0.78):
+        b.box((0, post_bot + yy, 0), (0.21, 0.045, 0.21), WOOD_DARK, mat="wood")
+
+    # --- top lamp (small warm box under a wooden cap) ---------------------
+    b.box((0, 2.255, 0), (0.27, 0.07, 0.27), WOOD_DARK, mat="wood")
+    b.box((0, 2.355, 0), (0.215, 0.16, 0.215), LANTERN, mat="emissive_warm")
+    for sx in (-1, 1):
+        for sz in (-1, 1):
+            b.box((sx * 0.090, 2.355, sz * 0.090), (0.034, 0.175, 0.034), WOOD_DARK, mat="wood")
+    b.box((0, 2.455, 0), (0.285, 0.05, 0.285), WOOD_MID, mat="wood")
+    b.box((0, 2.492, 0), (0.105, 0.05, 0.105), WOOD_DARK, mat="wood")
+    b.box((0, 2.525, 0), (0.055, 0.026, 0.055), "#b9a471", mat="surface")
+
+    # --- restroom blade: blue, points -X ----------------------------------
+    BY = 1.62
+    _blade_x(b, -1, BY, 0.095, 0.30, 0.64, SIGN_BLUE, SIGN_BLUE_D)
+    _glyph(b, -0.395, BY + 0.004, 0.140, _glyph_toilet(1.02), "#ffffff")
+
+    # --- parking blade: teal, points +X -----------------------------------
+    TY = 1.30
+    _blade_x(b, 1, TY, 0.095, 0.30, 0.64, SIGN_TEAL, SIGN_TEAL_D)
+    _glyph_p(b, 0.385, TY + 0.002, 0.205, 0.140, "#ffffff", thick=0.012)
+
+    # --- gazebo blade: orange, points +Z (toward the walker) --------------
+    GY = 2.04
+    _blade_z(b, GY, 0.085, 0.500, 0.265, SIGN_ORANGE, SIGN_ORANGE_D)
+    for dx, dy, w, h in _glyph_pavilion(1.05):
+        b.box((-0.046, GY + dy, 0.300 + dx), (0.012, h, w), "#ffffff", mat="emissive_warm")
+
+    b.normalize((2.0, None, 2.0))
+    return b
+
+
+# -------------------------------------------------------------- 2) 주차 표지 --
+def build_sign_parking() -> ModelBuilder:
+    """Parking entrance sign (뮤즈 6차 배치) — one 2.0 x 2.0 m tile, 2.51 m tall.
+
+    A steel post on an asphalt foot with a white bay corner, one square panel with a
+    softly lit face, a big teal 'P' and a lane arrow on its lower band, a warm lamp on
+    top and a small panel downlight. Every surface uses the shared M_Surface /
+    M_EmissiveWindow / M_EmissiveWarm materials - no new material is added.
+    """
+    b = ModelBuilder("sign_parking", front="+Z")
+    _sign_pad(b, 2.0, 2.0, pad="#55565c", curb="#7d7f86")
+    # white bay corner at the front edge + one short bay line, so it reads as a car park
+    b.box((-0.28, SIGN_Y0 + 0.004, 0.56), (1.44, 0.012, 0.10), LINE, mat="surface")
+    b.box((-0.95, SIGN_Y0 + 0.004, 0.20), (0.10, 0.012, 0.82), LINE, mat="surface")
+    b.box((0.35, SIGN_Y0 + 0.004, 0.20), (0.10, 0.012, 0.40), LINE, mat="surface")
+
+    # --- post -------------------------------------------------------------
+    b.box((0, SIGN_Y0 + 0.05, 0), (0.46, 0.10, 0.46), "#6d7076", mat="surface")
+    b.cylinder((0, SIGN_Y0 + 1.16, 0), 0.077, 2.12, "#5b6169", mat="surface", axis="y", seg=10,
+               cap_color="#6a7078")
+    b.box((0, SIGN_Y0 + 0.11, 0), (0.21, 0.07, 0.21), "#6d7076", mat="surface")
+
+    # --- panel: frame, lit face, big P, lane band -------------------------
+    PY, PH, face = 1.72, 1.12, 1.02
+    b.box((0, PY, 0.015), (face + 0.10, PH + 0.10, 0.10), SIGN_FRAME, mat="surface")
+    b.box((0, PY, 0.075), (face, PH, 0.030), "#eee0c2", mat="surface")
+    # teal border band inside the frame
+    for (cy, sy) in ((PY + PH / 2 - 0.045, 0.09), (PY - PH / 2 + 0.045, 0.09)):
+        b.box((0, cy, 0.093), (face - 0.02, sy, 0.012), SIGN_TEAL, mat="surface")
+    for (cx, sx) in ((-face / 2 + 0.045, 0.09), (face / 2 - 0.045, 0.09)):
+        b.box((cx, PY, 0.093), (sx, PH - 0.02, 0.012), SIGN_TEAL, mat="surface")
+    # thin warm trim inside the frame = the panel's soft backlight
+    for (cy, sy) in ((PY + PH / 2 - 0.105, 0.022), (PY - PH / 2 + 0.105, 0.022)):
+        b.box((0, cy, 0.094), (face - 0.30, sy, 0.012), LANTERN, mat="emissive_warm")
+    for (cx, sx) in ((-face / 2 + 0.105, 0.022), (face / 2 - 0.105, 0.022)):
+        b.box((cx, PY, 0.094), (sx, PH - 0.30, 0.012), LANTERN, mat="emissive_warm")
+    # big P (dark teal on the lit face) + lower lane band with a cream arrow
+    _glyph_p(b, 0.0, PY + 0.10, 0.64, 0.096, SIGN_TEAL_D, mat="surface", thick=0.014)
+    b.box((-0.06, PY - 0.345, 0.095), (0.88, 0.19, 0.014), SIGN_TEAL, mat="surface")
+    _arrow_x(b, -0.40, 0.02, PY - 0.345, 0.106, 0.040, "#fff3d9", mat="surface", head=0.062)
+
+    # --- lamp on top + downlight over the panel ---------------------------
+    b.box((0, 2.31, 0), (0.32, 0.05, 0.17), SIGN_FRAME, mat="surface")
+    b.box((0, 2.385, 0.02), (0.20, 0.105, 0.17), LANTERN, mat="emissive_warm")
+    b.box((0, 2.455, 0.02), (0.26, 0.045, 0.22), SIGN_FRAME, mat="surface")
+    b.box((0, 2.49, 0.02), (0.055, 0.03, 0.055), "#b9a471", mat="surface")
+    b.box((0, 2.285, 0.16), (0.13, 0.045, 0.11), SIGN_FRAME, mat="surface")
+    b.box((0, 2.255, 0.19), (0.095, 0.022, 0.07), LANTERN, mat="emissive_warm")
+
+    b.normalize((2.0, None, 2.0))
+    return b
+
+
+# ------------------------------------------------------- 3) 노을 전망 게시판 --
+def build_sign_sunset() -> ModelBuilder:
+    """Sunset viewpoint board (뮤즈 6차 배치) — two tiles wide, 4.00 x 2.00 m.
+
+    Two posts on a paved viewing pad carry one framed board: a voxel sunset picture
+    above (seven sky bands, low sun, three ridge layers, the road, pines, clouds) and
+    an orange bench-direction band below with a bench pictogram and a lane arrow. A
+    shallow wooden roof, two warm eave lamps and an under-eave light bar keep it
+    readable at night; the only letters are the four-character plaque '노을전망'
+    hanging under the frame. Shared materials only.
+    """
+    b = ModelBuilder("sign_sunset", front="+Z")
+    _sign_pad(b, 4.0, 2.0)
+
+    # --- posts -------------------------------------------------------------
+    for px in (-1.30, 1.30):
+        b.box((px, SIGN_Y0 + 0.07, -0.30), (0.32, 0.14, 0.32), "#8f887a", mat="surface")
+        b.box((px, (SIGN_Y0 + 0.14 + 2.30) / 2, -0.30), (0.16, 2.30 - SIGN_Y0 - 0.14, 0.16),
+              WOOD_LIGHT, mat="wood")
+        b.box((px, 2.26, -0.30), (0.23, 0.07, 0.23), WOOD_DARK, mat="wood")
+        b.box((px, 0.56, -0.30), (0.20, 0.06, 0.20), WOOD_DARK, mat="wood")
+
+    # --- board shell -------------------------------------------------------
+    BX, BW, BH = -0.17, 3.06, 1.32                       # board back plate
+    b.box((0, 1.66, BX), (BW, BH, 0.14), WOOD_MID, mat="wood")
+    b.box((0, 1.66, BX - 0.035), (BW - 0.10, BH - 0.10, 0.10), WOOD_DARK, mat="wood")
+    ZA = -0.074                                          # art plane
+    b.box((0, 1.83, -0.095), (2.86, 0.82, 0.030), "#f7dfb4", mat="surface")    # picture face
+    b.box((0, 1.20, -0.095), (2.86, 0.28, 0.030), SIGN_ORANGE, mat="surface")  # arrow band
+    b.box((0, 1.20, -0.093), (2.86, 0.045, 0.034), SIGN_ORANGE_D, mat="surface")
+    b.box((0, 1.385, -0.088), (3.06, 0.075, 0.055), WOOD_MID, mat="wood")      # divider
+
+    # --- picture: seven sky bands, gold at the horizon, violet at the top --
+    PIC_B, PIC_T = 1.42, 2.24
+    n_band = 7
+    band_h = (PIC_T - PIC_B) / n_band
+    for i in range(n_band):
+        col = SUN_SKY[min(len(SUN_SKY) - 1, i * len(SUN_SKY) // n_band)]
+        b.box((0, PIC_B + band_h * (i + 0.5), ZA), (2.84, band_h + 0.002, 0.012), col,
+              mat="surface")
+    # soft clouds
+    for (ccx, ccy, cw) in ((-0.95, 2.10, 0.54), (0.70, 2.00, 0.64), (0.02, 2.16, 0.34),
+                           (1.16, 2.11, 0.36)):
+        b.box((ccx, ccy, ZA + 0.012), (cw, 0.040, 0.012), "#ffd0b0", mat="surface")
+        b.box((ccx, ccy - 0.040, ZA + 0.012), (cw * 0.58, 0.030, 0.012), "#ffbe9c", mat="surface")
+    # low sun: warm halo + glowing core just above the ridge line
+    HOR = 1.63
+    _disc(b, 0.48, HOR + 0.155, ZA + 0.020, 0.190, "#f8bb6c", mat="surface", steps=6)
+    _disc(b, 0.48, HOR + 0.155, ZA + 0.026, 0.130, "#f2b366", mat="emissive_window", steps=5)
+    # three stepped ridge layers, far (light) -> near (dark); they run to the
+    # bottom edge of the picture so the valleys still read as sky
+    for li, (top, span, amp, col, zoff) in enumerate((
+            (HOR + 0.150, 0.128, 0.125, SUN_RIDGE[2], 0.016),
+            (HOR + 0.115, 0.126, 0.100, SUN_RIDGE[1], 0.022),
+            (HOR + 0.080, 0.124, 0.075, SUN_RIDGE[0], 0.028))):
+        n = int(round(2.84 / span))
+        x0 = -(n * span) / 2.0
+        for k in range(n):
+            top_y = top - amp * abs(math.sin(0.78 * k + 1.65 * li + 0.7))
+            bot_y = PIC_B - 0.01
+            b.box((x0 + span * (k + 0.5), (top_y + bot_y) / 2, ZA + zoff),
+                  (span + 0.004, top_y - bot_y, 0.012), col, mat="surface")
+    # road along the very bottom of the picture + lane dashes
+    b.box((0, 1.452, ZA + 0.038), (2.82, 0.034, 0.012), "#ded7c6", mat="surface")
+    for dx in (-1.14, -0.70, -0.26, 0.18, 0.62, 1.06):
+        b.box((dx, 1.452, ZA + 0.044), (0.18, 0.016, 0.012), "#8d8778", mat="surface")
+    # two pines on the near ridge, a bench on the viewpoint edge
+    for (px_, ph) in ((-1.06, 0.30), (-0.86, 0.22)):
+        b.box((px_, 1.590 + ph * 0.45, ZA + 0.046), (0.032, ph, 0.012), "#2f3a32", mat="surface")
+        for t in range(3):
+            b.box((px_, 1.605 + t * ph * 0.28, ZA + 0.050),
+                  (0.132 - t * 0.032, ph * 0.20, 0.012), "#2f3a32", mat="surface")
+    b.box((1.12, 1.585, ZA + 0.048), (0.24, 0.028, 0.012), "#3b2b30", mat="surface")
+    b.box((1.12, 1.640, ZA + 0.048), (0.24, 0.024, 0.012), "#3b2b30", mat="surface")
+    b.box((1.12, 1.552, ZA + 0.048), (0.20, 0.020, 0.012), "#3b2b30", mat="surface")
+
+    # --- bench-direction band (orange, arrow to +X) -----------------------
+    for dx, dy, w, h in _glyph_bench(1.12):
+        b.box((-0.62 + dx, 1.20 + dy, ZA + 0.010), (w, h, 0.012), "#ffffff", mat="emissive_warm")
+    _arrow_x(b, -0.20, 0.52, 1.20, ZA + 0.010, 0.046, "#ffffff", head=0.088)
+    b.box((-1.16, 1.20, ZA + 0.010), (0.20, 0.026, 0.012), "#ffe8c8", mat="surface")
+
+    # --- under-eave light bar (weak panel glow) ---------------------------
+    b.box((0, 2.318, -0.055), (2.86, 0.030, 0.045), LANTERN, mat="emissive_warm")
+
+    # --- hanging plaque: 노을전망 -----------------------------------------
+    b.box((0, 0.88, -0.15), (1.56, 0.34, 0.06), WOOD_DARK, mat="wood")
+    b.box((0, 0.88, -0.116), (1.46, 0.272, 0.02), "#f7efdd", mat="surface")
+    _hangul_run(b, -0.470, 0.882, 0.235, -0.104, "노을전망", "#3a2a2c")
+    for sx in (-0.52, 0.52):
+        b.box((sx, 1.075, -0.17), (0.03, 0.10, 0.03), "#5b6169", mat="surface")
+
+    # --- shallow wooden roof + two eave lamps -----------------------------
+    b.box((0, 2.35, -0.20), (3.32, 0.08, 0.60), WOOD_MID, mat="wood")
+    b.box((0, 2.35, 0.075), (3.32, 0.10, 0.06), WOOD_DARK, mat="wood")
+    for i, (w, d, y) in enumerate(((3.06, 0.50, 2.41), (2.74, 0.38, 2.465))):
+        b.plate((0, y, -0.21), (w, 0.07, d), ROOF_A if i % 2 == 0 else ROOF_B)
+    b.box((0, 2.525, -0.22), (2.34, 0.075, 0.22), "#4f3527", mat="wood")
+    for sx in (-1.04, 1.04):
+        b.box((sx, 2.565, -0.22), (0.10, 0.09, 0.10), WOOD_DARK, mat="wood")
+    for sx in (-1.56, 1.56):
+        b.box((sx, 2.30, -0.03), (0.14, 0.10, 0.14), WOOD_DARK, mat="wood")
+        b.box((sx, 2.225, -0.03), (0.09, 0.075, 0.09), LANTERN, mat="emissive_warm")
+    # diagonal braces from the posts up to the board
+    for sx in (-1.30, 1.30):
+        b.box((sx * 0.88, 1.86, -0.30), (0.07, 0.66, 0.07), WOOD_DARK, mat="wood",
+              rot=rot_matrix(0, 0, 26 if sx < 0 else -26))
+
+    b.normalize((4.0, None, 2.0))
+    return b
+
+
 BUILDS = [
     ("reststop_main", build_reststop_main, {
         "role": "rest stop main building", "footprint_m": [8.0, 6.0], "footprint_tiles": [4, 3],
@@ -2075,6 +2462,26 @@ BUILDS = [
         "role": "parking bay floor tile", "footprint_m": [2.0, 4.0], "footprint_tiles": [1, 2],
         "description": "Asphalt blocks with the top face at y=0, white bay lines 0.01 m above the surface, "
                        "yellow/black wheel stopper, small wear details. Car drives in from -Z.",
+    }),
+    # --- batch 6: signage --------------------------------------------------
+    ("signpost", build_signpost, {
+        "role": "direction fingerpost", "footprint_m": [2.0, 2.0], "footprint_tiles": [1, 1],
+        "height_m": 2.52, "directions": 3,
+        "description": "Wooden fingerpost on a paved 1-tile foot: three colour-coded blades with stepped "
+                       "voxel arrow tips and glowing pictograms - restroom (blue, -X), parking (teal, +X) "
+                       "and the gazebo (orange, +Z toward the walker). Small warm lamp on top of the post.",
+    }),
+    ("sign_parking", build_sign_parking, {
+        "role": "parking entrance sign", "footprint_m": [2.0, 2.0], "footprint_tiles": [1, 1],
+        "height_m": 2.52,
+        "description": "Steel post on an asphalt foot with a white bay corner; one square panel with a big "
+                       "glowing P and a lane arrow, a warm lamp on top and a small panel downlight.",
+    }),
+    ("sign_sunset", build_sign_sunset, {
+        "role": "sunset viewpoint board", "footprint_m": [4.0, 2.0], "footprint_tiles": [2, 1],
+        "description": "Framed board on two posts over a paved viewing pad: voxel sunset picture (six sky "
+                       "bands, stepped sun, three ridges, road, pines) plus a bench-direction arrow rail, "
+                       "a four-character '노을전망' plaque and a shallow roof with two warm eave lamps.",
     }),
     # --- batch 1 expansion -------------------------------------------------
     ("car_bus", build_car_bus, {

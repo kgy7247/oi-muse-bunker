@@ -1,6 +1,6 @@
 {
   "schema": "reststop-tycoon/game_data",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "updated": "2026-12-14",
   "title": "시골 휴게소 힐링 타이쿤",
   "note": "차량·시설·손님 수치입니다. 웹 수치 루프에서 그대로 읽어 쓰고, 밸런스는 이 파일만 고쳐서 조정하세요. 모든 시간은 초, 금액은 원(KRW), 거리는 m입니다.",
@@ -199,6 +199,52 @@
       "sprite": "assets/web_sprites/props_bench.png",
       "level_1": { "build_cost": 9000, "mood_bonus": 0.02 },
       "note": "싸고 효과는 작지만 조경 점수를 채워 평판 상승을 돕습니다."
+    }
+  },
+  "decor": {
+    "signage": {
+      "signpost": {
+        "display_name": "이정표",
+        "model": "assets/models/signpost.glb",
+        "sprite": "assets/web_sprites/signpost.png",
+        "footprint_tiles": [1, 1],
+        "build_cost": 8000,
+        "maintenance_cost_per_day": 0,
+        "unlock_chapter": 1,
+        "satisfaction_bonus": 0.02,
+        "directions": {
+          "restroom": { "color": "#2f6fb5", "blade": "-X" },
+          "parking": { "color": "#1d8a83", "blade": "+X" },
+          "gazebo": { "color": "#d9822f", "blade": "+Z" }
+        },
+        "lamp": "M_EmissiveWarm · 지주 상단 작은 등 + 픽토그램 획(밤에도 보임)",
+        "note": "1×1타일(2.00×2.54 m) 지주형 이정표. 글자 없이 픽토그램+색상 코딩(화장실 파랑·주차 청록·정자 주황)만 씁니다. satisfaction_bonus 는 제안값입니다."
+      },
+      "sign_parking": {
+        "display_name": "주차 입구 표지",
+        "model": "assets/models/sign_parking.glb",
+        "sprite": "assets/web_sprites/sign_parking.png",
+        "footprint_tiles": [1, 1],
+        "build_cost": 6000,
+        "maintenance_cost_per_day": 0,
+        "unlock_chapter": 1,
+        "satisfaction_bonus": 0.01,
+        "lamp": "M_EmissiveWarm · 상단 등 + 패널 하향등 + 테두리 백라이트",
+        "note": "1×1타일(2.00×2.51 m) 주차장 입구 표지. 큰 P 픽토그램 + 진입 방향 화살표. 주차면 근처에 세우는 보조 표지입니다(satisfaction_bonus 는 제안값)."
+      },
+      "sign_sunset": {
+        "display_name": "노을 전망 안내판",
+        "model": "assets/models/sign_sunset.glb",
+        "sprite": "assets/web_sprites/sign_sunset.png",
+        "footprint_tiles": [2, 1],
+        "build_cost": 15000,
+        "maintenance_cost_per_day": 0,
+        "unlock_chapter": 2,
+        "satisfaction_bonus": 0.03,
+        "panel_text": "노을전망",
+        "lamp": "M_EmissiveWarm · 처마 등 2개 + 처마 라이트바 + 패널 테두리",
+        "note": "2×1타일(4.00×2.61 m) 게시판형 전망 안내판. 노을 그림 패널 + 벤치 방향 화살표. 그림만으로 뜻이 통하고, 짧은 한글 '노을전망' 4자는 명판에만 넣었습니다(satisfaction_bonus 는 제안값)."
+      }
     }
   },
   "npcs": {
@@ -503,6 +549,7 @@
     }
   },
   "web_hints": {
+    "decor_signage": "decor.signage 3종은 facilities 가 아니라 decor 아래에 있습니다(facilities.<key> 에는 넣지 마세요). 표지판도 1타일 = 2.0 m 규격이고, 바닥 포장 패드가 발자국을 정확히 채우므로 다른 모델과 같은 (x, 0, z) 배치 규칙을 씁니다.",
     "tile_placement": "road_tile / grass_tile 은 높이 0.14 m 이므로 y = -0.14 에 놓으면 표면이 정확히 y = 0 입니다. parking_tile 은 얇은 패드(상면 y ≈ 0.04)라 y = 0 에 놓습니다.",
     "grid": "1타일 = 2.0 m. 1×1 배치가 기본이고, 본관(4×3)·가판대(2×2)·정자(2×2)·주차면(1×2)은 footprint_tiles 만큼 차지합니다.",
     "sprite_scale": "assets/web_sprites/manifest.json 의 px_per_m 값을 쓰면 스프라이트를 같은 축척으로 맞출 수 있고, ground_anchor_px 가 그 모델의 발바닥 기준 픽셀입니다.",

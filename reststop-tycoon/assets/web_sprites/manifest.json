@@ -306,6 +306,51 @@
         384.0,
         505.8
       ]
+    },
+    "signpost": {
+      "file": "assets/web_sprites/signpost.png",
+      "size_px": 768,
+      "bbox_m": [
+        2.0,
+        2.538,
+        2.0
+      ],
+      "camera_dist_m": 7.41,
+      "px_per_m": 169.49,
+      "ground_anchor_px": [
+        384.0,
+        532.4
+      ]
+    },
+    "sign_parking": {
+      "file": "assets/web_sprites/sign_parking.png",
+      "size_px": 768,
+      "bbox_m": [
+        2.0,
+        2.505,
+        2.0
+      ],
+      "camera_dist_m": 7.368,
+      "px_per_m": 170.48,
+      "ground_anchor_px": [
+        384.0,
+        531.5
+      ]
+    },
+    "sign_sunset": {
+      "file": "assets/web_sprites/sign_sunset.png",
+      "size_px": 768,
+      "bbox_m": [
+        4.0,
+        2.61,
+        2.0
+      ],
+      "camera_dist_m": 10.097,
+      "px_per_m": 124.39,
+      "ground_anchor_px": [
+        384.0,
+        498.8
+      ]
     }
   },
   "seamless_tiles": {

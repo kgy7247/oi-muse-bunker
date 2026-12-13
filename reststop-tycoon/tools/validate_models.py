@@ -70,8 +70,25 @@ SPEC = {
     # --- batch 5: annex buildings -----------------------------------------
     "restroom": (2.0, None, 2.0),      # 1 x 1 tile
     "storage": (4.0, None, 2.0),       # 2 x 1 tiles
+    # --- batch 6: signage (뮤즈 170) --------------------------------------
+    "signpost": (2.0, None, 2.0),      # 1 x 1 tile fingerpost
+    "sign_parking": (2.0, None, 2.0),   # 1 x 1 tile parking sign
+    "sign_sunset": (4.0, None, 2.0),    # 2 x 1 tile viewpoint board
 }
 TOL = 0.002  # 2 mm
+
+# signage: height band + material whitelist (뮤즈 170 — 새 머티리얼 0개)
+SIGN_MODELS = {"signpost": (2.2, 2.6), "sign_parking": (2.2, 2.7), "sign_sunset": (2.4, 3.0)}
+SIGN_MATERIALS = {"M_Surface", "M_Wood", "M_EmissiveWindow", "M_EmissiveWarm"}
+# 뮤즈가 지정한 decor.signage 값 (그대로 들어가야 하는 값)
+SIGNAGE_SPEC = {
+    "signpost": {"build_cost": 8000, "maintenance_cost_per_day": 0, "unlock_chapter": 1,
+                 "footprint_tiles": [1, 1], "satisfaction_bonus": 0.02},
+    "sign_parking": {"build_cost": 6000, "maintenance_cost_per_day": 0, "unlock_chapter": 1,
+                     "footprint_tiles": [1, 1], "satisfaction_bonus": 0.01},
+    "sign_sunset": {"build_cost": 15000, "maintenance_cost_per_day": 0, "unlock_chapter": 2,
+                    "footprint_tiles": [2, 1], "satisfaction_bonus": 0.03},
+}
 
 # chibi customers: 1.15-1.35 m tall, footprint that fits beside a parked car
 NPC_MODELS = ("npc_traveler", "npc_driver", "npc_hiker", "npc_office")
@@ -80,7 +97,8 @@ NPC_FOOTPRINT_MAX = (0.95, 0.85)   # (x, z) in metres
 
 # footprints that must land on the 2.0 m tile grid
 TILE_MODELS = ("reststop_main", "reststop_main_lv2", "snack_stall", "parking_tile", "gazebo",
-               "road_tile", "grass_tile", "restroom", "storage")
+               "road_tile", "grass_tile", "restroom", "storage",
+               "signpost", "sign_parking", "sign_sunset")
 
 # an upgraded model must stand taller than the level it replaces (3차 배치)
 HEIGHT_GT = {"reststop_main_lv2": "reststop_main"}
@@ -206,6 +224,16 @@ def audit(name, path, expected):
     if name in TILE_MODELS:
         if abs(ext[0] / 2.0 - round(ext[0] / 2.0)) > 1e-6 or abs(ext[2] / 2.0 - round(ext[2] / 2.0)) > 1e-6:
             errors.append("footprint is not a whole number of 2.0 m tiles")
+    # signage: height band and the shared material set only
+    if name in SIGN_MODELS:
+        lo, hi = SIGN_MODELS[name]
+        if not (lo - 1e-6 <= ext[1] <= hi + 1e-6):
+            errors.append(f"height {ext[1]:.3f} m outside the signage band {lo}..{hi} m")
+        extra = sorted(mats - SIGN_MATERIALS)
+        if extra:
+            errors.append(f"new material(s) on a signage model: {', '.join(extra)} "
+                          f"(only {sorted(SIGN_MATERIALS)} may be used)")
+
     # customer height range + standing footprint
     if name in NPC_MODELS:
         if not (NPC_HEIGHT_M[0] <= ext[1] <= NPC_HEIGHT_M[1]):
@@ -295,6 +323,13 @@ def audit_data_refs():
                 for field in ("model", "sprite"):
                     if field in sub:
                         refs.append((f"{label}.{field}", sub[field]))
+    # 6차 배치: signage lives under decor.signage (not facilities)
+    for key, entry in (data.get("decor") or {}).get("signage", {}).items():
+        if not isinstance(entry, dict):
+            continue
+        for field in ("model", "sprite"):
+            if field in entry:
+                refs.append((f"decor.signage.{key}.{field}", entry[field]))
     missing = [p for _, p in refs if not os.path.exists(os.path.join(ROOT, p))]
     for name, rel in refs:
         if not os.path.exists(os.path.join(ROOT, rel)):
@@ -581,6 +616,90 @@ def audit_backgrounds():
     return [e for e in errors], info
 
 
+def audit_signage():
+    """6차 배치: `decor.signage` 아래 안내 표지판 3종 (뮤즈 170 확정).
+
+    Checks that the three keys exist under decor.signage (not facilities), that the values
+    뮤즈 fixed are exactly those values, that the declared tile footprint matches the model
+    we actually built, that each entry points at its own model/sprite, that the sprite is
+    registered in manifest.json at the shared 768 px camera, and that no duplicate entry
+    is left behind in facilities.
+    """
+    errors, info = [], {}
+    data_path = os.path.join(ROOT, "assets", "data", "game_data.json")
+    if not os.path.exists(data_path):
+        return ["game_data.json missing for signage check"], {}
+    with open(data_path) as fh:
+        data = json.load(fh)
+    decor = data.get("decor")
+    if not isinstance(decor, dict) or not isinstance(decor.get("signage"), dict):
+        return ["game_data.json has no decor.signage block"], {}
+    sig = decor["signage"]
+
+    man = {}
+    man_path = os.path.join(ROOT, "assets", "web_sprites", "manifest.json")
+    if os.path.exists(man_path):
+        with open(man_path) as fh:
+            man = json.load(fh).get("sprites", {})
+
+    REQUIRED = ("display_name", "model", "sprite", "footprint_tiles", "build_cost",
+                "maintenance_cost_per_day", "unlock_chapter", "satisfaction_bonus")
+    for key, fixed in SIGNAGE_SPEC.items():
+        entry = sig.get(key)
+        if not isinstance(entry, dict):
+            errors.append(f"decor.signage.{key} missing")
+            continue
+        report = {}
+        for field in REQUIRED:
+            if field not in entry:
+                errors.append(f"decor.signage.{key}: missing {field}")
+        if entry.get("model") != f"assets/models/{key}.glb":
+            errors.append(f"decor.signage.{key}.model {entry.get('model')!r} "
+                          f"!= assets/models/{key}.glb")
+        if entry.get("sprite") != f"assets/web_sprites/{key}.png":
+            errors.append(f"decor.signage.{key}.sprite {entry.get('sprite')!r} "
+                          f"!= assets/web_sprites/{key}.png")
+        if man and key not in man:
+            errors.append(f"manifest.json has no sprite entry for {key}")
+        # the values 뮤즈 fixed have to be exactly these numbers
+        for field, want in fixed.items():
+            got = entry.get(field)
+            if isinstance(want, list):
+                if list(got or []) != want:
+                    errors.append(f"decor.signage.{key}.{field} {got!r} != {want!r}")
+            elif isinstance(got, bool) or not isinstance(got, (int, float)):
+                errors.append(f"decor.signage.{key}.{field} is not a number ({got!r})")
+            elif abs(float(got) - float(want)) > 1e-9:
+                errors.append(f"decor.signage.{key}.{field} {got} != {want} (뮤즈 지정값)")
+            report[field] = got
+        # footprint has to match the model we actually shipped
+        tiles = entry.get("footprint_tiles")
+        spec = SPEC.get(key)
+        if not (isinstance(tiles, list) and len(tiles) == 2 and all(isinstance(t, int) and t >= 1
+                                                                  for t in tiles)):
+            errors.append(f"decor.signage.{key}.footprint_tiles must be [Nx, Nz]")
+        elif spec:
+            for axis, tile in zip((0, 2), tiles):
+                if spec[axis] is not None and abs(tile * 2.0 - spec[axis]) > TOL:
+                    errors.append(f"decor.signage.{key}.footprint_tiles {tiles} does not match "
+                                  f"the {spec[axis]:.2f} m model")
+        # furniture-style decor has no seats and no running cost to be confused with facilities
+        if "seats" in entry:
+            errors.append(f"decor.signage.{key}: decor must not declare seats")
+        info[key] = report
+
+    # a second copy under facilities would let the web loop read the wrong block
+    fac = data.get("facilities") or {}
+    for key in SIGNAGE_SPEC:
+        if key in fac:
+            errors.append(f"facilities.{key} duplicates decor.signage.{key} "
+                          f"(signage belongs under decor.signage)")
+    extras = sorted(set(sig) - set(SIGNAGE_SPEC))
+    if extras:
+        errors.append(f"decor.signage carries unexpected keys: {', '.join(extras)}")
+    return errors, info
+
+
 def main():
     models_dir = os.path.join(ROOT, "assets", "models")
     report = {"models": {}, "errors": 0, "optional_readers": {
@@ -639,6 +758,13 @@ def main():
     report["errors"] += len(fac_errors)
     print(f"facility keys: {len(fac_info)} annex building(s), {len(fac_errors)} problem(s)")
     for err in fac_errors:
+        print(f"    !! {err}")
+
+    sig_errors, sig_info = audit_signage()
+    report["signage"] = {"info": sig_info, "errors": sig_errors}
+    report["errors"] += len(sig_errors)
+    print(f"signage keys: {len(sig_info)} sign(s), {len(sig_errors)} problem(s)")
+    for err in sig_errors:
         print(f"    !! {err}")
 
     with open(os.path.join(ROOT, "tools", "validation_report.json"), "w") as fh:

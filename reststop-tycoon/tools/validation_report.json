@@ -1095,6 +1095,171 @@
       },
       "errors": [],
       "warnings": []
+    },
+    "signpost": {
+      "info": {
+        "generator": "reststop-tycoon glb_builder (hand-written glTF 2.0)",
+        "bytes": 89456,
+        "triangles": 648,
+        "vertices": 1944,
+        "materials": [
+          "M_EmissiveWarm",
+          "M_Surface",
+          "M_Wood"
+        ],
+        "meshes": [
+          "signpost_surface",
+          "signpost_wood",
+          "signpost_emissive_warm"
+        ],
+        "extensionsUsed": [
+          "KHR_materials_emissive_strength"
+        ],
+        "bbox_min": [
+          -1.0,
+          0.0,
+          -1.0
+        ],
+        "bbox_max": [
+          1.0,
+          2.538,
+          1.0
+        ],
+        "extents": [
+          2.0,
+          2.538,
+          2.0
+        ],
+        "pygltflib": "ok",
+        "trimesh": {
+          "geometries": 3,
+          "faces": 648,
+          "empty_geometries": 0,
+          "bounds_min": [
+            -1.0,
+            0.0,
+            -1.0
+          ],
+          "bounds_max": [
+            1.0,
+            2.538,
+            1.0
+          ],
+          "has_vertex_colors": false
+        }
+      },
+      "errors": [],
+      "warnings": []
+    },
+    "sign_parking": {
+      "info": {
+        "generator": "reststop-tycoon glb_builder (hand-written glTF 2.0)",
+        "bytes": 65260,
+        "triangles": 472,
+        "vertices": 1416,
+        "materials": [
+          "M_EmissiveWarm",
+          "M_Surface"
+        ],
+        "meshes": [
+          "sign_parking_surface",
+          "sign_parking_emissive_warm"
+        ],
+        "extensionsUsed": [
+          "KHR_materials_emissive_strength"
+        ],
+        "bbox_min": [
+          -1.0,
+          0.0,
+          -1.0
+        ],
+        "bbox_max": [
+          1.0,
+          2.505,
+          1.0
+        ],
+        "extents": [
+          2.0,
+          2.505,
+          2.0
+        ],
+        "pygltflib": "ok",
+        "trimesh": {
+          "geometries": 2,
+          "faces": 472,
+          "empty_geometries": 0,
+          "bounds_min": [
+            -1.0,
+            0.0,
+            -1.0
+          ],
+          "bounds_max": [
+            1.0,
+            2.505,
+            1.0
+          ],
+          "has_vertex_colors": false
+        }
+      },
+      "errors": [],
+      "warnings": []
+    },
+    "sign_sunset": {
+      "info": {
+        "generator": "reststop-tycoon glb_builder (hand-written glTF 2.0)",
+        "bytes": 307512,
+        "triangles": 2292,
+        "vertices": 6876,
+        "materials": [
+          "M_EmissiveWarm",
+          "M_EmissiveWindow",
+          "M_Surface",
+          "M_Wood"
+        ],
+        "meshes": [
+          "sign_sunset_surface",
+          "sign_sunset_wood",
+          "sign_sunset_emissive_window",
+          "sign_sunset_emissive_warm"
+        ],
+        "extensionsUsed": [
+          "KHR_materials_emissive_strength"
+        ],
+        "bbox_min": [
+          -2.0,
+          0.0,
+          -1.0
+        ],
+        "bbox_max": [
+          2.0,
+          2.61,
+          1.0
+        ],
+        "extents": [
+          4.0,
+          2.61,
+          2.0
+        ],
+        "pygltflib": "ok",
+        "trimesh": {
+          "geometries": 4,
+          "faces": 2292,
+          "empty_geometries": 0,
+          "bounds_min": [
+            -2.0,
+            0.0,
+            -1.0
+          ],
+          "bounds_max": [
+            2.0,
+            2.61,
+            1.0
+          ],
+          "has_vertex_colors": false
+        }
+      },
+      "errors": [],
+      "warnings": []
     }
   },
   "errors": 0,
@@ -1287,7 +1452,7 @@
   },
   "data_refs": {
     "info": {
-      "refs": 32,
+      "refs": 38,
       "missing": [],
       "png_checked": true
     },
@@ -1316,6 +1481,41 @@
         "storage_capacity": 120,
         "spoilage_reduction_pct": 25,
         "restock_speed_bonus_pct": 30
+      }
+    },
+    "errors": []
+  },
+  "signage": {
+    "info": {
+      "signpost": {
+        "build_cost": 8000,
+        "maintenance_cost_per_day": 0,
+        "unlock_chapter": 1,
+        "footprint_tiles": [
+          1,
+          1
+        ],
+        "satisfaction_bonus": 0.02
+      },
+      "sign_parking": {
+        "build_cost": 6000,
+        "maintenance_cost_per_day": 0,
+        "unlock_chapter": 1,
+        "footprint_tiles": [
+          1,
+          1
+        ],
+        "satisfaction_bonus": 0.01
+      },
+      "sign_sunset": {
+        "build_cost": 15000,
+        "maintenance_cost_per_day": 0,
+        "unlock_chapter": 2,
+        "footprint_tiles": [
+          2,
+          1
+        ],
+        "satisfaction_bonus": 0.03
       }
     },
     "errors": []

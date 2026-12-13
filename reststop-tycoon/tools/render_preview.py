@@ -259,7 +259,7 @@ def main():
         "car_bus", "car_suv", "tree_pine", "tree_autumn", "gazebo",
         "road_tile", "grass_tile", "props_streetlamp", "props_bench",
         "npc_traveler", "npc_driver", "npc_hiker", "npc_office",
-        "restroom", "storage")}
+        "restroom", "storage", "signpost", "sign_parking", "sign_sunset")}
 
     jobs = [
         ("reststop_main.png", [(m["reststop_main"], (0, 0, 0), 0)], (0, 1.95, 0), 19.0, (1440, 1080),
@@ -307,6 +307,13 @@ def main():
          -35, -40, "restroom   2.00 x 2.94 x 2.00 m (1x1 tile · 2 stalls · 2 doors)", (-3, 3, -3, 3)),
         ("storage.png", [(m["storage"], (0, 0, 0), 0)], (0, 1.40, -0.1), 9.8, (1400, 900),
          -35, -40, "storage   4.00 x 2.85 x 2.00 m (2x1 tiles · 1 door + crates/drums/handcart)", (-5, 5, -4, 4)),
+        # --- batch 6: signage -------------------------------------------
+        ("signpost.png", [(m["signpost"], (0, 0, 0), 0)], (0, 1.30, 0), 6.4, (1200, 1000),
+         -35, -38, "signpost   2.00 x 2.54 x 2.00 m (1x1 tile · 3 blades: restroom/parking/gazebo)", (-3, 3, -3, 3)),
+        ("sign_parking.png", [(m["sign_parking"], (0, 0, 0), 0)], (0, 1.35, 0), 6.4, (1100, 1000),
+         -35, -38, "sign_parking   2.00 x 2.51 x 2.00 m (1x1 tile · big P + lane arrow)", (-3, 3, -3, 3)),
+        ("sign_sunset.png", [(m["sign_sunset"], (0, 0, 0), 0)], (0, 1.45, 0), 8.6, (1500, 1000),
+         -30, -34, "sign_sunset   4.00 x 2.61 x 2.00 m (2x1 tiles · sunset board + bench arrow)", (-5, 5, -4, 4)),
     ]
     for name, inst, target, dist, size, yw, pt, title, ground in jobs:
         p = render(inst, os.path.join(OUT, name), np.array(target, dtype=float), dist, size=size,
@@ -369,6 +376,35 @@ def main():
     p = render(annex, os.path.join(OUT, "scene_annexes.png"), np.array([0.35, 1.45, -0.5]), 25.0,
                size=(1700, 1000), yaw=-35, pitch=-38, ground=(-16, 16, -9, 12),
                title="Annex action — restroom (1x1 tile) + storage (2x1 tiles) beside the level-2 main hall")
+    print(p)
+
+    # ---- signage placement (6차 배치): fingerpost at the entrance, parking sign
+    # ---- at the lot corner, sunset board on the way to the gazebo ------------
+    sig = [(m["grass_tile"], (x, -0.14, z), 0)
+           for x in range(-10, 10, 2) for z in (0, 2, 4, 6)]
+    sig += [(m["reststop_main_lv2"], (0, 0, -3.2), 0),
+            (m["parking_tile"], (-7.0, 0, 3.0), 0),
+            (m["parking_tile"], (-5.0, 0, 3.0), 0),
+            (m["parking_tile"], (-3.0, 0, 3.0), 0),
+            (m["car_sedan"], (-7.0, 0, 3.0), 4),
+            (m["car_suv"], (-5.0, 0, 3.0), -3),
+            (m["car_sedan"], (-3.0, 0, 3.0), 180),
+            (m["signpost"], (-1.05, 0, 1.65), 10),         # in front of the hall entrance
+            (m["sign_parking"], (-7.0, 0, 0.10), -6),      # corner of the parking lot
+            (m["sign_sunset"], (4.20, 0, 3.85), -20),      # on the way to the gazebo
+            (m["gazebo"], (6.70, 0, 7.60), 0),
+            (m["props_streetlamp"], (1.60, 0, 5.60), 0),
+            (m["props_bench"], (1.55, 0, 4.05), -72),
+            (m["tree_pine"], (-9.4, 0, 0.2), 0),
+            (m["tree_autumn"], (8.9, 0, 2.6), 0),
+            (m["tree_pine"], (-4.9, 0, 6.6), 0),
+            (m["npc_traveler"], (-1.95, 0, 3.15), 128),   # reading the fingerpost
+            (m["npc_hiker"], (2.55, 0, 6.05), -34),       # heading for the gazebo
+            (m["npc_office"], (0.30, 0, 0.55), 186)]      # into the hall
+    p = render(sig, os.path.join(OUT, "scene_signage.png"), np.array([0.35, 1.15, 3.2]), 25.5,
+               size=(1750, 1000), yaw=-35, pitch=-35, ground=(-19, 19, -10, 17),
+               title="Signage placement — signpost at the entrance · parking sign at the lot corner · "
+                     "sunset board on the way to the gazebo")
     print(p)
 
 

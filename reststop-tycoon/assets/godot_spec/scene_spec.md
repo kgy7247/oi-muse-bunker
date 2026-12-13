@@ -1,6 +1,6 @@
 # 휴게소 타이쿤 — Godot 4 샘플 씬 규격 (뮤즈용)
 
-「시골 휴게소 힐링 타이쿤」 샘플 씬에 바로 꽂아 쓰는 **로우폴리 복셀풍 3D 에셋 20종**(1~5차 배치)의 규격서입니다.
+「시골 휴게소 힐링 타이쿤」 샘플 씬에 바로 꽂아 쓰는 **로우폴리 복셀풍 3D 에셋 23종**(1~6차 배치)의 규격서입니다.
 모든 수치는 실제 `.glb`를 세 가지 리더(자체 파서 / pygltflib / trimesh)로 다시 읽어 **실측**한 값입니다.
 같은 에셋을 웹 2D에서 쓰기 위한 **투명 PNG 스프라이트 + 이음매 없는 바닥 타일**과 **게임 수치 JSON**도 함께 들어 있습니다.
 
@@ -25,12 +25,15 @@
 | `assets/models/props_bench.glb` | 나무 벤치 소품 | 1.75 × 0.94 × 0.59 | — | 364 | 1,092 | 50 KB |
 | `assets/models/restroom.glb` | 화장실 (5차) | 2.00 × 2.94 × 2.00 | 1 × 1 | 2,036 | 6,108 | 267 KB |
 | `assets/models/storage.glb` | 창고 (5차) | 4.00 × 2.85 × 2.00 | 2 × 1 | 2,632 | 7,896 | 344 KB |
+| `assets/models/signpost.glb` | 이정표 (6차) | 2.00 × 2.54 × 2.00 | 1 × 1 | 648 | 1,944 | 87 KB |
+| `assets/models/sign_parking.glb` | 주차 입구 표지 (6차) | 2.00 × 2.51 × 2.00 | 1 × 1 | 472 | 1,416 | 64 KB |
+| `assets/models/sign_sunset.glb` | 노을 전망 안내판 (6차) | 4.00 × 2.61 × 2.00 | 2 × 1 | 2,292 | 6,876 | 300 KB |
 | `assets/models/npc_traveler.glb` | 손님 · 배낭 여행객 | 0.66 × 1.24 × 0.60 | 1×1 안 | 932 | 2,796 | 124 KB |
 | `assets/models/npc_driver.glb` | 손님 · 버스 기사님 | 0.73 × 1.27 × 0.46 | 1×1 안 | 840 | 2,520 | 111 KB |
 | `assets/models/npc_hiker.glb` | 손님 · 등산객 | 0.72 × 1.23 × 0.54 | 1×1 안 | 780 | 2,340 | 103 KB |
 | `assets/models/npc_office.glb` | 손님 · 출장 직장인 | 0.75 × 1.28 × 0.41 | 1×1 안 | 792 | 2,376 | 106 KB |
 
-합계 **32,880 삼각형 / 98,640 버텍스** (20종).
+합계 **36,292 삼각형 / 108,876 버텍스** (23종).
 
 손님 4종은 **약 2.6등신 치비** 비율이고 키가 1.23~1.28 m 입니다 — 세단 1.40 m, 벤치 좌판 0.45 m,
 가판대 카운터 0.95 m 옆에 세워도 어색하지 않은 크기입니다. 정면 +Z, 피벗 규칙은 다른 모델과 동일합니다.
@@ -83,6 +86,9 @@ SUV         (-4.0, 0, 4.0) rotation.y = 90
 손님 등산객 (4.05, 0, 6.35)    rotation.y = -28   # 잔디 → 정자 방향
 화장실     (-5.5, 0, 0.4)     # 1x1, 본관 좌측 앞
 창고       (5.4,  0, 0.7)     # 2x1, 본관 우측 앞
+이정표     (-1.05, 0, 1.65)  # 1x1, 본관 입구 앞
+주차 표지  (-7.0, 0, 0.10)    # 1x1, 주차장 입구 모서리
+전망 안내판 (4.20, 0, 3.85)  # 2x1, 정자 가는 길목 (rotation.y -20)
 ```
 
 손님은 `y = 0`(바닥) 또는 데크 위면 그 높이(y=0.06)에 놓고, `rotation.y`로 향하는 방향을 정하면 됩니다.
@@ -168,6 +174,9 @@ SUV         (-4.0, 0, 4.0) rotation.y = 90
 | `gazebo` | 2 × 2 | `(1.0, 0, 1.0)` |
 | `restroom` | 1 × 1 | `(0, 0, 0)` |
 | `storage` | 2 × 1 | `(1.0, 0, 0)` |
+| `signpost` | 1 × 1 | `(0, 0, 0)` |
+| `sign_parking` | 1 × 1 | `(0, 0, 0)` |
+| `sign_sunset` | 2 × 1 | `(1.0, 0, 0)` |
 | `reststop_main` | 4 × 3 | `(3.0, 0, 2.0)` |
 | `car_sedan` / `car_suv` / `car_bus` / `tree_*` / `props_*` | — | `(0, 0, 0)` — GridMap보다 일반 노드 배치 권장 |
 
@@ -180,7 +189,7 @@ MeshLibrary 만드는 순서: `.glb` 임포트 → MeshLibrary 리소스 생성 
 
 | 파일 | 내용 |
 |---|---|
-| `assets/web_sprites/{모델명}.png` | 20종 전부. **투명 배경 RGBA 768×768**, FOV 34 / pitch −40 / yaw −35, 노을 라이팅 동일 |
+| `assets/web_sprites/{모델명}.png` | 23종 전부. **투명 배경 RGBA 768×768**, FOV 34 / pitch −40 / yaw −35, 노을 라이팅 동일 |
 | `assets/web_sprites/road_tile_seamless.png` | 512×512, 정투영 탑다운, 2.0 m × 2.0 m, X/Z repeat 시 이음매 없음 |
 | `assets/web_sprites/grass_tile_seamless.png` | 512×512, 위와 동일 |
 | `assets/web_sprites/manifest.json` | 스프라이트별 `px_per_m`, `ground_anchor_px`, `camera_dist_m`, `bbox_m` |
@@ -208,6 +217,9 @@ ctx.drawImage(img,
 - `facilities` — 본관·가판대·주차면·정자·가로등·벤치의 1레벨 수치와 업그레이드 비용/효과, 유지비
 - `facilities.restroom` / `facilities.storage` (5차) — 부속 건물 2종의 1레벨 수치를 `level_1` 중첩 없이 시설 레벨에 바로 넣었습니다
   (`build_cost`·`repair_cost`·`maintenance_cost_per_day`·`unlock_chapter`·`footprint_tiles`·`power_use` + 화장실 청결도 키, 창고 재고 키). 숫자는 제안값, 키는 확정
+- `decor.signage` (6차) — 안내 표지판 3종은 **`facilities` 가 아니라 `decor` 아래**입니다. `display_name`·`model`·`sprite`·
+  `footprint_tiles`·`build_cost`·`maintenance_cost_per_day`·`unlock_chapter`·`satisfaction_bonus` + `signpost.directions`(색상 코딩표),
+  `sign_sunset.panel_text`("노을전망")가 들어 있고, 수치는 뮤즈 지정값(8,000 / 6,000 / 15,000 · 유지비 0 · 1/1/2챕터 · [1,1]/[1,1]/[2,1] · 0.02/0.01/0.03)입니다
 - `intro` — 초반 4컷 병맛 인트로(컷별 제목·지문·대사)
 - `bubbles` — 손님 말풍선(입장/주문/만족/대기짜증/노을/이탈/떠남)
 - `web_hints` — 타일 높이·스프라이트 축척·이음매 사용법 요약
@@ -231,6 +243,11 @@ ctx.drawImage(img,
 | gazebo | 4.00 | 4.61 | 4.00 | OK |
 | props_streetlamp | 1.41 | 3.32 | 0.87 | OK |
 | props_bench | 1.75 | 0.94 | 0.59 | OK |
+| restroom | 2.00 | 2.94 | 2.00 | OK |
+| storage | 4.00 | 2.85 | 2.00 | OK |
+| signpost | 2.00 | 2.54 | 2.00 | OK |
+| sign_parking | 2.00 | 2.51 | 2.00 | OK |
+| sign_sunset | 4.00 | 2.61 | 2.00 | OK |
 
 검사 항목(전부 통과, 오류 0건):
 - GLB 컨테이너 헤더/청크 길이 일치, `asset.version == 2.0`
@@ -238,9 +255,11 @@ ctx.drawImage(img,
 - 노멀 단위길이(±1e-4), `COLOR_0` ∈ [0,1], **퇴화 삼각형 0개**
 - 와인딩 일관성(면 노멀 vs 기하 노멀 일치율 **99.9% 이상**)
 - 스펙 대비 실측 크기 오차 **≤ 2 mm**, 피벗 규칙(X/Z 중심 0, min Y = 0) 충족
-- 타일 모델(본관·가판대·주차면·정자·도로·잔디)의 발자국이 2.0 m 정수배
-- `game_data.json`이 참조하는 모델·스프라이트 32개 경로 존재, 스프라이트 PNG ≥ 512 px · RGBA
+- 타일 모델(본관·가판대·주차면·정자·도로·잔디·화장실·창고·표지판 3종)의 발자국이 2.0 m 정수배
+- `game_data.json`이 참조하는 모델·스프라이트 38개 경로 존재, 스프라이트 PNG ≥ 512 px · RGBA
 - 부속 건물 시설 키 전체 존재·`seats` 0·값 범위·`footprint_tiles` ↔ 실측 크기 일치·`level_1` 중복 금지
+- 안내 표지판 3종의 **높이 밴드**(2.2~2.6 / 2.2~2.7 / 2.4~3.0 m)와 **머티리얼 화이트리스트**(새 머티리얼 0개)
+- `decor.signage` 키 전체 존재·**뮤즈 지정값 일치**·`footprint_tiles` ↔ 실측 크기·model/sprite 경로·manifest 등록·`facilities` 중복 금지
 - `pygltflib` 파싱 성공, `trimesh` 씬 로드 성공(빈 지오메트리 0, NaN 없음)
   - 두 리더가 **설치되지 않은 환경에서는 SKIP** 으로 표시하고 자체 검사만으로 exit 0 (뮤즈 환경에서도 그대로 통과)
 
@@ -250,7 +269,7 @@ ctx.drawImage(img,
 
 ## 10. 성능 예산 / 주의점
 
-- 20종 합계 **32,880 삼각형** — 모바일(스냅드래곤 중급)에서 수백 개 배치해도 문제 없는 수준.
+- 23종 합계 **36,292 삼각형** — 모바일(스냅드래곤 중급)에서 수백 개 배치해도 문제 없는 수준.
 - 반투명 없음(`M_Glass`도 불투명) → 정렬 이슈 없음.
 - 알전구는 모델 하나당 10~40개 수준의 작은 구(6×3 세그먼트)라 버텍스 부담이 적습니다.
 - 그림자: `DirectionalLight3D` 하나만, `max_distance 45 m` 권장.

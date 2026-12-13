@@ -1,6 +1,6 @@
 # 휴게소 타이쿤 — 샘플 3D 에셋 (Godot 4 · 웹)
 
-「시골 휴게소 힐링 타이쿤」 샘플 씬용 **로우폴리 복셀풍 미니어처 13종 + 손님 캐릭터 4종(2차 배치) + 본관 2레벨 외관 1종(3차 배치) + 시간대 배경 레이어 14종(4차 배치) + 부속 건물 2종(5차 배치)**입니다.
+「시골 휴게소 힐링 타이쿤」 샘플 씬용 **로우폴리 복셀풍 미니어처 13종 + 손님 캐릭터 4종(2차 배치) + 본관 2레벨 외관 1종(3차 배치) + 시간대 배경 레이어 14종(4차 배치) + 부속 건물 2종(5차 배치) + 안내 표지판 3종(6차 배치)**입니다.
 아기자기한 블록형 3D, 따뜻한 나무·기와·아스팔트 톤, 노을 조명에 맞춘 알전구/창문 발광을 포함합니다.
 같은 에셋을 웹(2D 스프라이트)에서도 쓸 수 있게 **투명 배경 PNG 스프라이트 + 이음매 없는 바닥 타일**을 같이 넣었습니다.
 
@@ -11,6 +11,9 @@
 | `snack_stall.glb` — 간식 가판대 | 4.00 × 2.89 × 4.00 | 2 × 2 | ![](previews/snack_stall.png) |
 | `restroom.glb` — 화장실 (5차) | 2.00 × 2.94 × 2.00 | 1 × 1 | ![](previews/restroom.png) |
 | `storage.glb` — 창고 (5차) | 4.00 × 2.85 × 2.00 | 2 × 1 | ![](previews/storage.png) |
+| `signpost.glb` — 이정표 (6차) | 2.00 × 2.54 × 2.00 | 1 × 1 | ![](previews/signpost.png) |
+| `sign_parking.glb` — 주차 입구 표지 (6차) | 2.00 × 2.51 × 2.00 | 1 × 1 | ![](previews/sign_parking.png) |
+| `sign_sunset.glb` — 노을 전망 안내판 (6차) | 4.00 × 2.61 × 2.00 | 2 × 1 | ![](previews/sign_sunset.png) |
 | `car_sedan.glb` — 소형 세단 | 1.60 × 1.40 × 3.40 | — | ![](previews/car_sedan.png) |
 | `car_suv.glb` — SUV | 1.75 × 1.55 × 3.70 | — | ![](previews/car_suv.png) |
 | `car_bus.glb` — 관광버스 | 2.00 × 2.30 × 5.20 | 1 × 2.6 | ![](previews/car_bus.png) |
@@ -35,6 +38,8 @@
 (같은 4×3타일 발자국에 나란히 세운 `reststop_main` 4.57 m 와 `reststop_main_lv2` 6.90 m)
 부속 건물 배치 장면: `previews/scene_annexes.png`
 (본관 2레벨 좌우에 화장실(1×1타일)·창고(2×1타일) + 손님·가로등·벤치)
+안내 표지판 배치 장면: `previews/scene_signage.png`
+(이정표는 본관 입구 앞, 주차 표지는 주차장 입구 모서리, 전망 안내판은 정자 가는 길목 — 차량·손님·정자와 함께)
 배경 레이어 위 노을 풀 씬: `previews/scene_bg_sunset.png` (하늘+산+도로 원경 위에 본관 2레벨·간식 코너·차량·손님·나무·가로등)
 4시간대 비교(아침·낮·노을·밤 2×2): `previews/scene_bg_4times.png`
 
@@ -53,9 +58,9 @@
 ## 폴더
 
 ```
-assets/models/        20종 .glb (시설·차량·타일·소품 13 + 손님 4 + 본관 2레벨 1 + 부속 건물 2)
+assets/models/        23종 .glb (시설·차량·타일·소품 13 + 손님 4 + 본관 2레벨 1 + 부속 건물 2 + 표지판 3)
 assets/godot_spec/    scene_spec.md (규격서) · sunset_lighting.gd (노을 리그) · shadow_blob_decal.png
-assets/web_sprites/   20종 투명 PNG(768px) + road/grass 이음매 타일(512px) + manifest.json
+assets/web_sprites/   23종 투명 PNG(768px) + road/grass 이음매 타일(512px) + manifest.json
 assets/web_sprites/backgrounds/   시간대 배경 14종 (하늘 4 · 산 5 · 도로 5, 1080×1920 RGBA)
 assets/data/          game_data.json (차량 밸런스 · 시설 수치 · 손님 4종 · 시간대 4종 · 인트로 4컷 · 말풍선)
 previews/             노을 라이팅 오프스크린 렌더 (z-buffer, 실제 .glb 로드) + 배경 합성 씬
@@ -160,9 +165,45 @@ python3 tools/render_scene_bg.py    # previews/scene_bg_sunset.png · previews/s
 - `validate_models.py` 가 화장실·창고의 **필수 키 전체·seats 0·값 범위·footprint_tiles ↔ 실측 크기 일치·`level_1` 중복 금지**를 검사합니다(오류 0건).
 - 배치 예: 본관 2레벨 `(0, 0, -3.0)` 기준으로 화장실 `(-5.5, 0, 0.4)`, 창고 `(5.4, 0, 0.7)` — `previews/scene_annexes.png`.
 
+## 안내 표지판 (6차 배치)
+
+길 안내용 표지판 3종입니다. 발자국은 **2.0 m 타일 정수배**(1×1 · 1×1 · 2×1)이고,
+피벗(바닥·중앙)·정면(`+Z`)·플랫 셰이딩·`COLOR_0` 규칙은 다른 모델과 같습니다.
+**새 머티리얼은 0개** — `M_Surface`·`M_Wood`·`M_EmissiveWindow`·`M_EmissiveWarm` 만 씁니다.
+
+| 모델 | 실측 bbox (m) | 타일 | 삼각형 | 포인트 |
+|---|---|---|---|---|
+| `signpost.glb` — 이정표 | 2.00 × 2.54 × 2.00 | 1 × 1 | 648 | 나무 지주 + **3방향 날개**(화장실 파랑 −X · 주차 청록 +X · 정자 주황 +Z), 날개마다 계단형 복셀 화살촉 + 발광 픽토그램, 지주 상단 작은 발광등 |
+| `sign_parking.glb` — 주차 입구 표지 | 2.00 × 2.51 × 2.00 | 1 × 1 | 472 | 철제 지주 + 아스팔트 발판(흰 주차선 모서리), 큰 **P** 픽토그램 + 진입 방향 화살표 패널, 상단 등 + 패널 하향등 + 테두리 백라이트 |
+| `sign_sunset.glb` — 노을 전망 안내판 | 4.00 × 2.61 × 2.00 | 2 × 1 | 2,292 | 두 기둥 + 게시판: **노을 그림 패널**(하늘 7단·해·능선 3겹·도로·소나무·구름) + **벤치 방향 화살표 밴드** + 매다는 명판 `노을전망` + 얕은 목조 지붕·처마등 2개 |
+
+- **글자는 픽토그램 + 색상 코딩만**: 작은 화면에서 한글은 뭉개지고 픽토그램은 언어 무관이라
+  화장실(파랑)·주차(청록)·정자·벤치(주황)로 구분합니다. 한글은 노을 게시판 명판 `노을전망` 4자만 넣었고,
+  읽지 않아도 그림만으로 뜻이 통합니다.
+- **발광**: 지주 상단 등과 픽토그램 획은 `M_EmissiveWarm`(3.0), 노을 게시판의 해·하늘 판은
+  더 부드러운 `M_EmissiveWindow`(1.15)를 씁니다. 주차 표지의 큰 `P` 는 **어두운 청록**으로 두고
+  패널 테두리·상단 등·하향등이 빛나게 했습니다 — P 획 자체를 3.0 발광으로 두면 블룸에서 흰 덩어리로
+  날아가 글자가 사라져서, 실제 발광 주차 표지처럼 "밝은 판 + 어두운 글자"로 뒤집었습니다.
+- **바닥 포장 패드**가 발자국을 정확히 채우므로 `normalize` 배율이 1.0이고 늘어나지 않습니다.
+- `game_data.json > decor.signage` (v1.5.0) — **`facilities` 가 아니라 `decor` 아래**입니다.
+
+| 키 | 표시명 | build_cost | maintenance/일 | unlock | footprint | satisfaction_bonus |
+|---|---|---|---|---|---|---|
+| `signpost` | 이정표 | 8,000 | 0 | 1 | [1, 1] | 0.02 |
+| `sign_parking` | 주차 입구 표지 | 6,000 | 0 | 1 | [1, 1] | 0.01 |
+| `sign_sunset` | 노을 전망 안내판 | 15,000 | 0 | 2 | [2, 1] | 0.03 |
+
+수치는 **뮤즈 지정값 그대로**입니다(밸런스는 웹판에서 조정). `signpost` 항목에는 색상 코딩표(`directions`)와
+발광 설명이, `sign_sunset` 에는 `panel_text: "노을전망"` 이 같이 들어 있습니다.
+- `validate_models.py` 가 **세 모델의 높이 밴드(2.2~2.6 / 2.2~2.7 / 2.4~3.0 m)·머티리얼 화이트리스트**와
+  **`decor.signage` 키·지정값 일치·footprint_tiles↔실측 크기·model/sprite 경로·manifest 등록·
+  `facilities` 중복 금지**를 검사합니다(오류 0건).
+- 배치 예: 본관 2레벨 `(0, 0, -3.2)` 기준으로 이정표 `(-1.05, 0, 1.65)`(입구 앞),
+  주차 표지 `(-7.0, 0, 0.10)`(주차장 입구 모서리), 전망 안내판 `(4.20, 0, 3.85)`(정자 가는 길목) — `previews/scene_signage.png`.
+
 ## 성능
 
-20종 합계 **32,880 삼각형 / 98,640 버텍스**, 반투명 없음, 텍스처 없음(버텍스 컬러만).
+23종 합계 **36,292 삼각형 / 108,876 버텍스**, 반투명 없음, 텍스처 없음(버텍스 컬러만).
 알전구는 모두 Emissive 머티리얼이라 실광원 부담이 없습니다.
 
 ## 게임 수치
@@ -232,7 +273,7 @@ ctx.globalAlpha = d.haze_alpha;                  // haze_color 를 한 번 더 �
 
 ### 프리뷰에 대해
 
-`previews/scene_bg_sunset.png` · `scene_bg_4times.png`는 배경 레이어 위에 **웹 스프라이트 18종**(5차 부속 건물 2종은 따로 `scene_annexes.png`)을
+`previews/scene_bg_sunset.png` · `scene_bg_4times.png`는 배경 레이어 위에 **웹 스프라이트 18종**(5차 부속 건물 2종은 `scene_annexes.png`, 6차 표지판 3종은 `scene_signage.png`)을
 `manifest`의 `px_per_m` · `ground_anchor_px` 규칙으로 등각 그리드에 올려 합성한 것입니다(3D 재렌더 아님).
 스프라이트는 노을 조명으로 미리 렌더된 것이라, 아침/낮/밤 패널은 시간대 톤을 **근사 적용**한 것입니다
 (밤은 어둡게+채도 낮춤, 창문 발광 유지, 가로등 불빛 풀 추가). 실제 웹에서 시간대별 스프라이트를

@@ -153,7 +153,8 @@ def main():
              "car_bus", "car_suv", "tree_pine", "tree_autumn", "gazebo",
              "road_tile", "grass_tile", "props_streetlamp", "props_bench",
              "npc_traveler", "npc_driver", "npc_hiker", "npc_office",
-             "restroom", "storage"]
+             "restroom", "storage",
+             "signpost", "sign_parking", "sign_sunset"]
     models = {n: rp.load_model(n) for n in names}
     # manifest.json also carries the background layer section (4차 배치) written by
     # tools/patch_bg_data.py — carry it over so re-rendering sprites never drops it.
