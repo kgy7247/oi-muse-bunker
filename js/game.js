@@ -634,7 +634,9 @@
       /* an enemy that already slipped past the front line keeps going for the bunker */
       var passed = e.x < HIT_FRONT - 2;
       var stopFront = (passed || !oiUp) ? BUNKER_FRONT : HIT_FRONT;
-      e.stopX = stopFront + e.def.w / 2;
+      /* queue behind the front three instead of stacking on one pixel */
+      var q = Math.min(e.slotQ || 0, 8) * 5;
+      e.stopX = stopFront + e.def.w / 2 + q;
       var spd = e.speed * (e.slowT > 0 ? 0.45 : 1);
       if (e.x > e.stopX) {
         e.x -= spd * dt;
@@ -651,7 +653,8 @@
       if (!enemies[i].dead && enemies[i].atk) line.push(enemies[i]);
     }
     line.sort(function (a, b) { return a.x - b.x; });
-    for (i = 0; i < line.length; i++) line[i].slot = i;
+    for (i = 0; i < line.length; i++) { line[i].slot = i; line[i].slotQ = i; }
+    for (i = 0; i < enemies.length; i++) if (!enemies[i].atk) enemies[i].slotQ = 0;
 
     /* 3) strike */
     for (i = 0; i < enemies.length; i++) {
