@@ -660,6 +660,10 @@ ctx.globalCompositeOperation = "lighter";        // 4) 가로등 가산 풀 (아
 **⑥ 재검증**
 `python3 tools/check_levels.py` 0/0 · `python3 tools/validate_models.py` 0 errors · `python3 tools/render_sprites.py` 재현 가능(기본 23종 픽셀 동일, 차량 방향 9종 추가) · 콘솔/4xx 0 · 첫 로딩 **1,574 KB**(11차 1,530 KB 대비 +44 KB, 차량 방향 스프라이트를 팔레트 PNG 로 구워 상쇄).
 
+**⑦ 캡처 (`previews/web_proto_12/`, 390×844 @2x)**
+`01_day.jpg` 낮 전체 · `02_drive_strip.jpg` 주행→좌회전→주차 10프레임 필름스트립 · `03_park_zoom.jpg` 주차칸 정렬 클로즈업 ·
+`04_guest_path.jpg` 버스 하차 후 손님 동선 · `05_goals.jpg` 목표 패널(SVG 닫기) · `06_sunset.jpg` 노을 · `07_night.jpg` 밤 · `08_restored.jpg` 새로고침 복원 화면.
+
 ## 성능
 
 23종 합계 **36,292 삼각형 / 108,876 버텍스**, 반투명 없음, 텍스처 없음(버텍스 컬러만).
