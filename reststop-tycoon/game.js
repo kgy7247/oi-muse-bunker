@@ -1274,10 +1274,25 @@ function applyPhase(p, instant, seek) {
 }
 function updateTimeUI() {
   const d = G.data.time_of_day[G.to];
-  $('#clock').textContent = d.clock;
+  $('#clock').textContent = clockText();
   $('#phase').textContent = PHASE_KO[G.to];
   $('#mood').textContent = d.mood_text;
   document.querySelectorAll('#tod button').forEach((b) => b.classList.toggle('on', b.dataset.t === G.to));
+}
+
+// 12차: 시계가 시간대마다 6시간씩 튀던(06:10→12:40→18:20→22:10) 것을,
+// 하루를 4구간으로 나눈 진행도에 맞춰 분 단위로 이어서 흐르게 합니다.
+function clockText() {
+  const dl = G.data.economy.day_length_sec || 300;
+  const seg = dl / 4;
+  const i = clamp(Math.floor(G.dayT / seg), 0, 3);
+  const t = clamp((G.dayT - i * seg) / seg, 0, 1);
+  const toMin = (s) => { const p2 = String(s || '00:00').split(':'); return (Number(p2[0]) || 0) * 60 + (Number(p2[1]) || 0); };
+  const a = toMin((G.data.time_of_day[PHASES[i]] || {}).clock);
+  let b = toMin((G.data.time_of_day[PHASES[(i + 1) % 4]] || {}).clock);
+  if (b <= a) b += 24 * 60;
+  const m = Math.round(lerp(a, b, t)) % (24 * 60);
+  return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 }
 
 // ──────────────────────────────────────────────────────────── 시설 헬퍼
@@ -1822,6 +1837,9 @@ function update(dt, now) {
     $('#clean-chip').classList.add('hide');
   }
   $('#daynum').textContent = G.day + '일차';
+  // 12차: 시계를 이어서 흐르게 (0.5초마다)
+  G.clockAcc = (G.clockAcc || 0) + dt;
+  if (G.clockAcc > 0.5) { G.clockAcc = 0; const ct = clockText(); if ($('#clock').textContent !== ct) $('#clock').textContent = ct; }
   // 12차: 자동 저장 (3초 스로틀)
   saveGame(false);
 }
