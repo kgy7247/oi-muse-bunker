@@ -3,7 +3,7 @@
   "errors": [],
   "warnings": [],
   "info": {
-    "version": "1.7.0",
+    "version": "1.7.1",
     "bus_rush": {
       "cooldown_sec": 60,
       "duration_sec": 15,
@@ -17,21 +17,21 @@
         "metric": "served",
         "base_target": 8,
         "max_target": 24,
-        "reward": 6000
+        "reward": 8000
       },
       {
         "id": "earn",
         "metric": "earned",
         "base_target": 45000,
         "max_target": 180000,
-        "reward": 9000
+        "reward": 12000
       },
       {
         "id": "rush",
         "metric": "rush",
         "base_target": 2,
         "max_target": 2,
-        "reward": 12000
+        "reward": 6000
       }
     ],
     "audio": {

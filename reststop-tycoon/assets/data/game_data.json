@@ -1,6 +1,6 @@
 {
   "schema": "reststop-tycoon/game_data",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "updated": "2026-12-14",
   "title": "시골 휴게소 힐링 타이쿤",
   "note": "차량·시설·손님 수치입니다. 웹 수치 루프에서 그대로 읽어 쓰고, 밸런스는 이 파일만 고쳐서 조정하세요. 모든 시간은 초, 금액은 원(KRW), 거리는 m입니다. (11차: 시설별 levels 5단계·버스 러시·일일 목표·오디오 값 추가. levels 가 웹 업그레이드의 단일 기준이고, level_1/level_2/upgrades 는 Godot·렌더 파이프라인 호환용으로 1~2레벨 값을 그대로 미러링합니다)",
@@ -337,9 +337,9 @@
   "daily_goals": {
     "note": "게임 하루(day_length_sec)마다 초기화되는 3개 미니 미션. target = base_target + (일차-1) × per_day_growth (max_target 상한). label 의 {target} 이 목표 수치로 치환됩니다. 달성 즉시 보너스 코인을 지급하고, 다음 날 0부터 다시 셉니다.",
     "goals": [
-      { "id": "serve", "metric": "served", "icon": "🧍", "label": "손님 {target}명 응대", "base_target": 8, "per_day_growth": 2, "max_target": 24, "reward": 6000 },
-      { "id": "earn", "metric": "earned", "icon": "💰", "label": "매출 {target}원", "base_target": 45000, "per_day_growth": 12000, "max_target": 180000, "reward": 9000 },
-      { "id": "rush", "metric": "rush", "icon": "🚌", "label": "버스 러시 {target}회", "base_target": 2, "per_day_growth": 0, "max_target": 2, "reward": 12000 }
+      { "id": "serve", "metric": "served", "icon": "🧍", "label": "손님 {target}명 응대", "base_target": 8, "per_day_growth": 2, "max_target": 24, "reward": 8000 },
+      { "id": "earn", "metric": "earned", "icon": "💰", "label": "매출 {target}원", "base_target": 45000, "per_day_growth": 12000, "max_target": 180000, "reward": 12000 },
+      { "id": "rush", "metric": "rush", "icon": "🚌", "label": "버스 러시 {target}회", "base_target": 2, "per_day_growth": 0, "max_target": 2, "reward": 6000 }
     ]
   },
   "audio": {
