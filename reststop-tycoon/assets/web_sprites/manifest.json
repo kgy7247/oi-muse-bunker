@@ -20,7 +20,8 @@
       "ground_anchor_px": [
         384.0,
         480.0
-      ]
+      ],
+      "view_yaw_deg": 0.0
     },
     "reststop_main_lv2": {
       "file": "assets/web_sprites/reststop_main_lv2.png",
@@ -35,7 +36,8 @@
       "ground_anchor_px": [
         384.0,
         512.1
-      ]
+      ],
+      "view_yaw_deg": 0.0
     },
     "snack_stall": {
       "file": "assets/web_sprites/snack_stall.png",
@@ -50,7 +52,8 @@
       "ground_anchor_px": [
         384.0,
         488.4
-      ]
+      ],
+      "view_yaw_deg": 0.0
     },
     "car_sedan": {
       "file": "assets/web_sprites/car_sedan.png",
@@ -65,7 +68,8 @@
       "ground_anchor_px": [
         384.0,
         465.4
-      ]
+      ],
+      "view_yaw_deg": 0.0
     },
     "parking_tile": {
       "file": "assets/web_sprites/parking_tile.png",
@@ -80,7 +84,8 @@
       "ground_anchor_px": [
         384.0,
         391.7
-      ]
+      ],
+      "view_yaw_deg": 0.0
     },
     "car_bus": {
       "file": "assets/web_sprites/car_bus.png",
@@ -95,7 +100,8 @@
       "ground_anchor_px": [
         384.0,
         472.6
-      ]
+      ],
+      "view_yaw_deg": 0.0
     },
     "car_suv": {
       "file": "assets/web_sprites/car_suv.png",
@@ -110,7 +116,8 @@
       "ground_anchor_px": [
         384.0,
         466.6
-      ]
+      ],
+      "view_yaw_deg": 0.0
     },
     "tree_pine": {
       "file": "assets/web_sprites/tree_pine.png",
@@ -125,7 +132,8 @@
       "ground_anchor_px": [
         384.0,
         545.0
-      ]
+      ],
+      "view_yaw_deg": 0.0
     },
     "tree_autumn": {
       "file": "assets/web_sprites/tree_autumn.png",
@@ -140,7 +148,8 @@
       "ground_anchor_px": [
         384.0,
         550.6
-      ]
+      ],
+      "view_yaw_deg": 0.0
     },
     "gazebo": {
       "file": "assets/web_sprites/gazebo.png",
@@ -155,7 +164,8 @@
       "ground_anchor_px": [
         384.0,
         525.1
-      ]
+      ],
+      "view_yaw_deg": 0.0
     },
     "road_tile": {
       "file": "assets/web_sprites/road_tile.png",
@@ -170,7 +180,8 @@
       "ground_anchor_px": [
         384.0,
         396.1
-      ]
+      ],
+      "view_yaw_deg": 0.0
     },
     "grass_tile": {
       "file": "assets/web_sprites/grass_tile.png",
@@ -185,7 +196,8 @@
       "ground_anchor_px": [
         384.0,
         396.1
-      ]
+      ],
+      "view_yaw_deg": 0.0
     },
     "props_streetlamp": {
       "file": "assets/web_sprites/props_streetlamp.png",
@@ -200,7 +212,8 @@
       "ground_anchor_px": [
         384.0,
         576.4
-      ]
+      ],
+      "view_yaw_deg": 0.0
     },
     "props_bench": {
       "file": "assets/web_sprites/props_bench.png",
@@ -215,7 +228,8 @@
       "ground_anchor_px": [
         384.0,
         488.3
-      ]
+      ],
+      "view_yaw_deg": 0.0
     },
     "npc_traveler": {
       "file": "assets/web_sprites/npc_traveler.png",
@@ -230,7 +244,8 @@
       "ground_anchor_px": [
         384.0,
         560.8
-      ]
+      ],
+      "view_yaw_deg": 0.0
     },
     "npc_driver": {
       "file": "assets/web_sprites/npc_driver.png",
@@ -245,7 +260,8 @@
       "ground_anchor_px": [
         384.0,
         563.3
-      ]
+      ],
+      "view_yaw_deg": 0.0
     },
     "npc_hiker": {
       "file": "assets/web_sprites/npc_hiker.png",
@@ -260,7 +276,8 @@
       "ground_anchor_px": [
         384.0,
         559.6
-      ]
+      ],
+      "view_yaw_deg": 0.0
     },
     "npc_office": {
       "file": "assets/web_sprites/npc_office.png",
@@ -275,7 +292,8 @@
       "ground_anchor_px": [
         384.0,
         564.3
-      ]
+      ],
+      "view_yaw_deg": 0.0
     },
     "restroom": {
       "file": "assets/web_sprites/restroom.png",
@@ -290,7 +308,8 @@
       "ground_anchor_px": [
         384.0,
         543.0
-      ]
+      ],
+      "view_yaw_deg": 0.0
     },
     "storage": {
       "file": "assets/web_sprites/storage.png",
@@ -305,7 +324,8 @@
       "ground_anchor_px": [
         384.0,
         505.8
-      ]
+      ],
+      "view_yaw_deg": 0.0
     },
     "signpost": {
       "file": "assets/web_sprites/signpost.png",
@@ -320,7 +340,8 @@
       "ground_anchor_px": [
         384.0,
         532.4
-      ]
+      ],
+      "view_yaw_deg": 0.0
     },
     "sign_parking": {
       "file": "assets/web_sprites/sign_parking.png",
@@ -335,7 +356,8 @@
       "ground_anchor_px": [
         384.0,
         531.5
-      ]
+      ],
+      "view_yaw_deg": 0.0
     },
     "sign_sunset": {
       "file": "assets/web_sprites/sign_sunset.png",
@@ -350,7 +372,170 @@
       "ground_anchor_px": [
         384.0,
         498.8
-      ]
+      ],
+      "view_yaw_deg": 0.0
+    },
+    "car_sedan_e": {
+      "file": "assets/web_sprites/car_sedan_e.png",
+      "size_px": 768,
+      "bbox_m": [
+        1.6,
+        1.4,
+        3.4
+      ],
+      "camera_dist_m": 7.819,
+      "px_per_m": 160.63,
+      "ground_anchor_px": [
+        384.0,
+        465.4
+      ],
+      "view_yaw_deg": 90.0,
+      "direction": "+X · 도로 오른쪽 주행",
+      "base": "car_sedan"
+    },
+    "car_sedan_d": {
+      "file": "assets/web_sprites/car_sedan_d.png",
+      "size_px": 768,
+      "bbox_m": [
+        1.6,
+        1.4,
+        3.4
+      ],
+      "camera_dist_m": 7.819,
+      "px_per_m": 160.63,
+      "ground_anchor_px": [
+        384.0,
+        465.4
+      ],
+      "view_yaw_deg": 135.0,
+      "direction": "+X→-Z 좌회전 중",
+      "base": "car_sedan"
+    },
+    "car_sedan_n": {
+      "file": "assets/web_sprites/car_sedan_n.png",
+      "size_px": 768,
+      "bbox_m": [
+        1.6,
+        1.4,
+        3.4
+      ],
+      "camera_dist_m": 7.819,
+      "px_per_m": 160.63,
+      "ground_anchor_px": [
+        384.0,
+        465.4
+      ],
+      "view_yaw_deg": 180.0,
+      "direction": "-Z · 주차칸 정면 진입",
+      "base": "car_sedan"
+    },
+    "car_suv_e": {
+      "file": "assets/web_sprites/car_suv_e.png",
+      "size_px": 768,
+      "bbox_m": [
+        1.75,
+        1.55,
+        3.7
+      ],
+      "camera_dist_m": 8.534,
+      "px_per_m": 147.17,
+      "ground_anchor_px": [
+        384.0,
+        466.6
+      ],
+      "view_yaw_deg": 90.0,
+      "direction": "+X · 도로 오른쪽 주행",
+      "base": "car_suv"
+    },
+    "car_suv_d": {
+      "file": "assets/web_sprites/car_suv_d.png",
+      "size_px": 768,
+      "bbox_m": [
+        1.75,
+        1.55,
+        3.7
+      ],
+      "camera_dist_m": 8.534,
+      "px_per_m": 147.17,
+      "ground_anchor_px": [
+        384.0,
+        466.6
+      ],
+      "view_yaw_deg": 135.0,
+      "direction": "+X→-Z 좌회전 중",
+      "base": "car_suv"
+    },
+    "car_suv_n": {
+      "file": "assets/web_sprites/car_suv_n.png",
+      "size_px": 768,
+      "bbox_m": [
+        1.75,
+        1.55,
+        3.7
+      ],
+      "camera_dist_m": 8.534,
+      "px_per_m": 147.17,
+      "ground_anchor_px": [
+        384.0,
+        466.6
+      ],
+      "view_yaw_deg": 180.0,
+      "direction": "-Z · 주차칸 정면 진입",
+      "base": "car_suv"
+    },
+    "car_bus_e": {
+      "file": "assets/web_sprites/car_bus_e.png",
+      "size_px": 768,
+      "bbox_m": [
+        2.0,
+        2.3,
+        5.2
+      ],
+      "camera_dist_m": 11.754,
+      "px_per_m": 106.86,
+      "ground_anchor_px": [
+        384.0,
+        472.6
+      ],
+      "view_yaw_deg": 90.0,
+      "direction": "+X · 도로 오른쪽 주행",
+      "base": "car_bus"
+    },
+    "car_bus_d": {
+      "file": "assets/web_sprites/car_bus_d.png",
+      "size_px": 768,
+      "bbox_m": [
+        2.0,
+        2.3,
+        5.2
+      ],
+      "camera_dist_m": 11.754,
+      "px_per_m": 106.86,
+      "ground_anchor_px": [
+        384.0,
+        472.6
+      ],
+      "view_yaw_deg": 135.0,
+      "direction": "+X→-Z 좌회전 중",
+      "base": "car_bus"
+    },
+    "car_bus_n": {
+      "file": "assets/web_sprites/car_bus_n.png",
+      "size_px": 768,
+      "bbox_m": [
+        2.0,
+        2.3,
+        5.2
+      ],
+      "camera_dist_m": 11.754,
+      "px_per_m": 106.86,
+      "ground_anchor_px": [
+        384.0,
+        472.6
+      ],
+      "view_yaw_deg": 180.0,
+      "direction": "-Z · 주차칸 정면 진입",
+      "base": "car_bus"
     }
   },
   "seamless_tiles": {

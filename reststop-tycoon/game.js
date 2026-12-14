@@ -1,13 +1,21 @@
 /* =====================================================================
-   시골 휴게소 힐링 타이쿤 — 11차 배치: 플레이어블 웹 프로토타입
+   시골 휴게소 힐링 타이쿤 — 12차 QA 핫픽스: 플레이어블 웹 프로토타입
    ─────────────────────────────────────────────────────────────────────
-   · 11차(건엽님 실기기 피드백 2026-12-14): "뒤에 배경이랑 건물이랑 너무 동동뜨고
-     건물짓고나서 할게없네 사운드는?"
-     - 지평선 안개·그라데이션 블렌딩 띠 + 근경 언덕·나무 실루엣·울타리 레이어
-     - 모든 건물·차량·손님·나무 밑에 접지 그림자(AO + 소프트 드롭 섀도우)
-     - Web Audio 합성 BGM/효과음(외부 파일 0) + 음소거 토글
-     - 시설별 Lv.1~5 업그레이드(레벨 배지·별) · 버스 러시 · 일일 목표 3개
+   · 12차(건엽님 실기기 피드백 2026-12-14): "플레이해보고문제점좀찾아봐 차도 막
+     옆으로가고 ㅋㅋㅋ"
+     - 차량이 도로를 따라 '앞을 보고' 달립니다: 차체가 바라보는 월드 축별 스프라이트
+       (car_*_e 도로 +X / car_*_d 좌회전 / car_*_n 주차칸 -Z)를 새로 구워 진행 방향과
+       차체 방향을 일치. 도로 진입 → 감속 → 90° 아크 회전 → 칸 안쪽 전진 주차 →
+       후진 출차 → 아크 합류 → 퇴장까지 실제 궤적을 따라갑니다.
+     - 도로 주행 레인이 중앙선(7.6 m) 위에서 오른쪽 차로(8.2 m)로, 스폰은 화면 밖
+       (x=-26)에서 — 갑자기 화면 왼쪽에서 튀어나오던 문제 수정
+     - 주차칸 예약: 들어오는 중인 차의 칸도 빈 칸에서 제외(두 차가 한 칸에 겹치던 문제)
+     - 손님 동선: 차 옆문에서 내려 칸 사이 통로로 빠져나온 뒤 시설로 (차 위·차 몸통 관통 방지)
+     - 레벨 배지가 스프라이트 투명 여백만큼 떠 보이던 문제 — 실제 그림 상단에 붙임
+     - localStorage 자동 저장/복원(자금·평판·일차·시설·레벨·일일 목표·시간대)
+     - 1일차 힌트 문구 가독성(배경 판), 오늘의 목표 패널 폭·닫기 버튼 글리프
    ─────────────────────────────────────────────────────────────────────
+   · 11차 배치(지평선 안개·그림자·사운드·5레벨·버스 러시·일일 목표)는 그대로입니다.
    · 8차 검증 결과를 그대로 씁니다.
      - manifest.json 의 px_per_m + ground_anchor_px 로 1타일 = 2.0 m 등각 캔버스 배치
      - 앵커 Y-sort (이 카메라에서 안쪽 깊이 ∝ 화면 y 내림차순) — far → near
@@ -36,11 +44,15 @@ const TEX_PPM = 256;            // seamless 512 px = 2.0 m
 const PHASES = ['morning', 'day', 'sunset', 'night'];
 const PHASE_KO = { morning: '아침', day: '낮', sunset: '노을', night: '밤' };
 const NIGHT_MIX = { morning: 0, day: 0, sunset: 0, night: 1 };
-const SPRITE_NAMES = ['reststop_main', 'reststop_main_lv2', 'snack_stall', 'car_sedan', 'car_suv',
-  'car_bus', 'parking_tile', 'props_streetlamp', 'props_bench', 'restroom', 'storage', 'gazebo',
+const SPRITE_NAMES = ['reststop_main', 'reststop_main_lv2', 'snack_stall',
+  // 12차: 차량은 진행 방향별 스프라이트만 씁니다 (e=+X 주행, d=좌회전, n=주차칸 -Z)
+  'car_sedan_e', 'car_sedan_d', 'car_sedan_n',
+  'car_suv_e', 'car_suv_d', 'car_suv_n',
+  'car_bus_e', 'car_bus_d', 'car_bus_n',
+  'props_streetlamp', 'props_bench', 'restroom', 'storage', 'gazebo',
   'signpost', 'sign_parking', 'sign_sunset', 'tree_pine', 'tree_autumn',
   'npc_traveler', 'npc_driver', 'npc_hiker', 'npc_office'];
-const DECAL_SPRITES = ['parking_tile'];
+const DECAL_SPRITES = [];
 const MAX_SPRITE_PX = 512;      // 768 → 512 로 줄여 메모리/필레이트 절약 (표시 ≈ 250 CSS px @dpr2)
 
 // ──────────────────────────────────────────────────────────── 유틸
@@ -118,8 +130,10 @@ const G = {
 // ──────────────────────────────────────────────────────────── 레이아웃 (m 단위)
 const L = {
   plot: { x0: -8.6, x1: 8.5, z0: -6.4, z1: 9.2 },
-  road: { z0: 6.0, z1: 9.2, mid: 7.6 },
-  bay: { z0: -0.2, z1: 4.8, cz: 2.3, xs: [-3.2, -1.2, 0.8, 2.8, 4.8], fee: 1000 },
+  // 12차: lane = 도로 오른쪽 차로(중앙선 7.6 에서 +0.6 m). spawnX/exitX 는 화면 밖.
+  road: { z0: 6.0, z1: 9.2, mid: 7.6, lane: 8.2, spawnX: -26, exitX: 18.5, turnR: 3.3 },
+  // aisleZ: 칸 앞 여유 공간(차가 회전하는 자리), gapZ: 칸 뒤 통로(손님이 시설로 빠지는 길)
+  bay: { z0: -0.2, z1: 4.8, cz: 2.3, aisleZ: 5.05, gapZ: -0.75, xs: [-3.2, -1.2, 0.8, 2.8, 4.8], fee: 1000 },
   hall: { x: -2.6, z: -3.1 },
   stall: { x: -6.4, z: 2.2 },
   lamps: [{ x: -5.2, z: 0.1 }, { x: 4.0, z: -0.2 }],
@@ -307,9 +321,31 @@ function prepSprites(manifest) {
     const g = day.getContext('2d');
     g.imageSmoothingQuality = 'high';
     g.drawImage(img, 0, 0, w, h);
-    out[name] = { day, night: null, k, meta, w, h };
+    out[name] = { day, night: null, k, meta, w, h, inkTop: inkTopRow(day) };
   }
   return out;
+}
+
+// 12차: 스프라이트 위쪽 투명 여백을 빼고 '실제 그림'이 시작하는 행.
+// 레벨 배지가 건물 지붕에서 40 px 떠 보이던 문제를 이 값으로 고칩니다.
+function inkTopRow(canvas) {
+  const w = canvas.width, h = canvas.height;
+  if (!w || !h) return 0;
+  const data = canvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data;
+  for (let y = 0; y < h; y++) {
+    const row = y * w * 4;
+    for (let x = 0; x < w; x++) if (data[row + x * 4 + 3] > 10) return y;
+  }
+  return 0;
+}
+// 엔티티 스프라이트의 그림 상단 화면 y
+function inkTopY(e) {
+  const s = G.sprites[e.name];
+  if (!s) return null;
+  const sc = G.ppm / s.meta.px_per_m * s.k;
+  const p = proj(e.x, e.z);
+  const ay = s.meta.ground_anchor_px[1] * s.k * sc;
+  return p.y - ay + (s.inkTop || 0) * sc;
 }
 function bakeNightSprites() {
   for (const name in G.sprites) {
@@ -634,9 +670,20 @@ function drawHorizon() {
   ctx.globalAlpha = 1;
 }
 
-// 주차 베이 데칼 (지면 위, 엔티티 아래)
+// 주차 베이 표시 (지면 위, 엔티티 아래)
+// 12차: 스프라이트 데칼(768² 원근 베이크)은 월드 2×4 m 와 축척이 맞지 않아
+//       칸이 따로 떨어진 돗자리처럼 보이고 차가 칸을 넘었습니다. 월드 좌표로
+//       직접 선을 그리면 2 m 피치·4 m 깊이와 픽셀 단위로 일치합니다.
 function drawDecals() {
-  for (const bx of L.bay.xs) drawSprite('parking_tile', bx, L.bay.cz, {});
+  const xs = L.bay.xs, pitch = xs[1] - xs[0];
+  const zA = L.bay.z0, zB = L.bay.z1;
+  const x0 = xs[0] - pitch / 2, x1 = xs[xs.length - 1] + pitch / 2;
+  for (let x = x0; x <= x1 + 0.001; x += pitch) {
+    polyWorld(ctx, [[x, zA], [x, zB]], null, 'rgba(255,255,255,.40)', 1.5);
+  }
+  polyWorld(ctx, [[x0, zA], [x1, zA]], null, 'rgba(255,255,255,.40)', 1.5);
+  // 정지턱 — 차 머리가 닿는 안쪽(-Z) 커브
+  polyWorld(ctx, [[x0, zA - 0.44], [x1, zA - 0.44], [x1, zA - 0.16], [x0, zA - 0.16]], 'rgba(255,204,46,.82)');
 }
 
 function drawPools() {
@@ -800,7 +847,8 @@ function drawLevelBadges() {
     const box = screenBox(e);
     if (!box) continue;
     if (box.y1 - box.y0 < 34) continue;            // 멀리 작게 보이는 건 배지 생략
-    const cx = box.px, cy = box.y0 - 11;
+    const topY = inkTopY(e);
+    const cx = box.px, cy = (topY == null ? box.y0 : topY) - 4;   // 그림 상단에 붙임
     const max = Math.min(5, maxLevelOf(type));
     const gold = lv >= max;
     const txt = gold ? 'MAX' : 'Lv.' + lv;
@@ -823,7 +871,8 @@ function drawLevelBadges() {
     const box = screenBox(sel);
     if (box) {
       const max = Math.min(5, maxLevelOf(type));
-      const cx = box.px, cy = box.y0 - 32;
+      const topY = inkTopY(sel);
+      const cx = box.px, cy = (topY == null ? box.y0 : topY) - 24;
       ctx.font = '900 13px -apple-system,system-ui,sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       const gap = 13, x0 = cx - ((max - 1) * gap) / 2;
@@ -984,8 +1033,56 @@ function resize() {
   if (G.ready) { G.skyCanvas = {}; buildGround(); syncSheetHeight(); }
 }
 
+// ──────────────────────────────────────────────────────────── 12차: 자동 저장/복원
+// 새로고침해도 자금·평판·일차·시설·레벨·일일 목표가 이어지게 localStorage 에 남깁니다.
+const SAVE_KEY = 'rst_save_v1';
+function saveGame(force) {
+  if (!G.ready || !G.data) return;
+  const now = performance.now();
+  if (!force && now - (G.lastSave || 0) < 3000) return;
+  G.lastSave = now;
+  try {
+    const placed = {};
+    for (const id in G.placed) placed[id] = { type: G.placed[id].type, level: G.placed[id].level || 1 };
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      v: 1, t: Date.now(),
+      cash: Math.round(G.cash), rep: +G.rep.toFixed(2), day: G.day, dayT: +G.dayT.toFixed(1),
+      clean: +G.clean.toFixed(1), stallStock: G.stallStock, mainLevel: G.mainLevel,
+      happyCount: G.happyCount, phase: G.to, placed,
+      dayStats: { ...G.dayStats },
+      goals: (G.goals || []).map((g) => ({ id: g.id, prog: Math.round(g.prog || 0), done: !!g.done })),
+    }));
+  } catch (e) { /* 사파리 프라이빗 모드 등 저장 불가 환경 */ }
+}
+function loadSave() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+    return s && s.v === 1 ? s : null;
+  } catch (e) { return null; }
+}
+function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+function applySave(s) {
+  if (typeof s.cash === 'number') G.cash = s.cash;
+  if (typeof s.rep === 'number') G.rep = clamp(s.rep, 0, 100);
+  if (typeof s.day === 'number' && s.day >= 1) G.day = Math.round(s.day);
+  if (typeof s.dayT === 'number') G.dayT = clamp(s.dayT, 0, 1e6);
+  if (typeof s.clean === 'number') G.clean = clamp(s.clean, 0, 100);
+  if (typeof s.mainLevel === 'number') G.mainLevel = clamp(Math.round(s.mainLevel), 1, 3);
+  if (typeof s.happyCount === 'number') G.happyCount = s.happyCount;
+  if (s.placed && typeof s.placed === 'object') {
+    const valid = new Set(['__hall', '__stall', ...SLOTS.map((x) => x.id)]);
+    for (const id in s.placed) {
+      if (!valid.has(id)) continue;
+      const b = s.placed[id];
+      if (!b || typeof b.type !== 'string') continue;
+      G.placed[id] = { type: b.type, level: clamp(Math.round(b.level || 1), 1, 5) };
+    }
+  }
+  if (typeof s.stallStock === 'number') G.stallStock = clamp(s.stallStock, 0, 999);
+}
+
 // ──────────────────────────────────────────────────────────── 게임 초기화
-function initGame() {
+function initGame(fresh) {
   G.cash = G.data.economy.starting_cash;
   G.rep = G.data.economy.starting_reputation;
   G.slots = SLOTS.map((s) => ({ ...s }));
@@ -998,9 +1095,27 @@ function initGame() {
   G.rush = { active: false, t: 0, cd: 0, used: 0 };
   G.feverParts = []; G.levelFx = [];
   G.stats = { arrived: 0, byType: {}, served: 0, paid: 0, paidBy: {}, walkout: 0, groupPax: 0, maxParked: 0 };
+  // 12차: 저장된 판이 있으면 이어서 (리셋 버튼은 fresh=true)
+  const saved = fresh ? null : loadSave();
+  if (saved) applySave(saved);
   setupGoals();
+  if (saved && Array.isArray(saved.goals)) {
+    for (const sg of saved.goals) {
+      const goal = (G.goals || []).find((x) => x.id === sg.id);
+      if (!goal) continue;
+      goal.prog = Math.min(goal.target, Math.max(0, sg.prog || 0));
+      goal.done = !!sg.done || goal.prog >= goal.target;
+    }
+    if (saved.dayStats && typeof saved.dayStats === 'object') {
+      G.dayStats = { served: 0, earned: 0, rush: 0, ...saved.dayStats };
+      for (const goal of G.goals) goal.prog = Math.min(goal.target, G.dayStats[goal.metric] || goal.prog || 0);
+    }
+    renderGoals();
+    updateGoalChip();
+  }
   if (window.RSTAudio) { RSTAudio.setRush(false); RSTAudio.setMood(G.data.time_of_day.default || 'day'); }
-  setPhase(G.data.time_of_day.default || 'day', true);
+  const ph = saved && PHASES.includes(saved.phase) ? saved.phase : (G.data.time_of_day.default || 'day');
+  setPhase(ph, true);
   updateRushUI(true);
 }
 
@@ -1289,6 +1404,18 @@ function buildCost(type) {
   return 0;
 }
 
+// ──────────────────────────────────────────────────────────── 12차: 차량 주행 상수
+// 스프라이트는 차체가 바라보는 축별로 구워 두고(_e/_d/_n), 진행 방향에 맞춰 고릅니다.
+const VEH = {
+  cruise: 6.0,     // 도로 주행 (m/s, 약 22 km/h)
+  brake: 3.2,      // 회전 직전 감속
+  turn: 2.7,       // 아크 회전
+  bay: 2.1,        // 주차칸 안쪽 전진
+  reverse: 1.7,    // 출차 후진
+  exit: 6.6,       // 퇴장
+  gap: 2.9,        // 앞차와 유지할 거리 (m)
+};
+
 // ──────────────────────────────────────────────────────────── 차량·손님
 function spawnVehicle(forceType) {
   const vd = G.data.vehicles;
@@ -1298,18 +1425,22 @@ function spawnVehicle(forceType) {
     forceType ? (k === forceType ? 1 : 0) : (k === 'bus' && waitBus ? 0 : v.stop_weight)]));
   const type = wpick(pool);
   const v = vd[type];
-  const free = L.bay.xs.filter((bx) => !G.vehicles.some((o) => o.state === 'parked' && o.bayX === bx));
+  // 12차: '주차 중'뿐 아니라 '진입 중(incoming)' 차의 칸도 예약으로 보고 빼야
+  //       두 차가 같은 칸에 겹치지 않습니다.
+  const taken = G.vehicles.filter((o) => !o.dead && o.bayX != null &&
+    (o.state === 'turn_in' || o.state === 'pull_in' || o.state === 'parked'));
+  const free = L.bay.xs.filter((bx) => !taken.some((o) => o.bayX === bx));
   const bayX = free.length && Math.random() < 0.92 ? pick(free) : null;
-  const sprite = type === 'sedan' ? 'car_sedan' : type === 'suv' ? 'car_suv' : 'car_bus';
+  const baseSprite = type === 'sedan' ? 'car_sedan' : type === 'suv' ? 'car_suv' : 'car_bus';
   // 10차: 단체 인원은 그대로 두고, 화면에 내리는 스프라이트만 최대 4명으로 압축.
   //       결제는 스프라이트 몫을 나눠 받아 합계가 단체 인원분 총액이 되게 합니다.
   const pax = randi(v.passengers_min, v.passengers_max);
   const cap = v.max_group_sprites || G.data.economy.max_group_sprites || 4;
   const spriteCount = Math.min(pax, cap);
   const veh = {
-    type, sprite, vd: v,
-    x: -14, z: L.road.mid,
-    bayX, state: 'drive', t: 0,
+    type, baseSprite, sprite: baseSprite + '_e', vd: v,
+    x: L.road.spawnX, z: L.road.lane,          // 12차: 화면 밖에서 진입
+    bayX, state: 'drive', t: 0, turn: 0,
     pax, spriteCount, group: pax > cap, spawned: 0,
     stay: rand(v.stay_sec_min, v.stay_sec_max),
     flip: false,
@@ -1318,6 +1449,26 @@ function spawnVehicle(forceType) {
   if (G.stats) { G.stats.arrived++; G.stats.byType[type] = (G.stats.byType[type] || 0) + 1; if (veh.group) G.stats.groupPax += pax; }
   return veh;
 }
+
+// 앞차와의 간격 — 같은 차로에서 바로 앞 차가 있으면 따라가고, 너무 가까우면 멈춤
+function laneGap(v) {
+  let gap = VEH.cruise;
+  for (const o of G.vehicles) {
+    if (o === v || o.dead) continue;
+    if (o.state !== 'drive' && o.state !== 'turn_in') continue;
+    if (Math.abs(o.z - v.z) > 0.9) continue;
+    const d = o.x - v.x;
+    if (d <= 0 || d > 9) continue;
+    gap = Math.min(gap, clamp((d - VEH.gap) * 1.8, 0, VEH.cruise));
+  }
+  return gap;
+}
+// 출차 후 합류 지점에 지나가는 차가 있는지
+function laneClearFor(v) {
+  return !G.vehicles.some((o) => o !== v && !o.dead && o.state === 'drive' &&
+    Math.abs(o.z - L.road.lane) < 1.0 && o.x > v.bayX - 6 && o.x < v.bayX + L.road.turnR + 4);
+}
+
 
 function spawnInterval() {
   const e = G.data.economy;
@@ -1330,10 +1481,6 @@ function spawnInterval() {
   if (G.to === 'sunset' || G.to === 'night') iv *= 1 - clamp(lampBonus(), 0, 0.45);
   if (G.rush.active) iv *= ((e.bus_rush && e.bus_rush.spawn_mul) || 0.4);
   return iv;
-}
-
-function vehicleExit(v) {
-  v.state = 'exit'; v.tx = 16; v.tz = L.road.mid;
 }
 
 function spawnGuest(v) {
@@ -1362,15 +1509,30 @@ function spawnGuest(v) {
     gazebo: { x: 5.6 + rand(-1, 1), z: -3.2 + 2.6 },
   };
 
+  const door = doorPts[fac];
+  // 12차: 차 지붕 위가 아니라 '문 옆'에서 내려, 칸 경계 통로로 빠져나온 뒤 시설로.
+  const half = ((v.vd && v.vd.footprint_m && v.vd.footprint_m[0]) || 1.7) / 2;
+  const side = door.x >= v.x ? 1 : -1;
+  const bayX = v.bayX != null ? v.bayX : v.x;
+  const exitPt = { x: v.x + side * (half + 0.32), z: v.z + 0.15 };
+  const gapX = bayX + side * (L.bay.xs[1] - L.bay.xs[0]) / 2;   // 칸 경계선 = 통로
   const g = {
     npc: npcKey, npcData: npc, sprite: 'npc_' + npcKey,
-    x: v.x + rand(-0.4, 0.4), z: v.z + rand(0.2, 0.6),
-    tx: doorPts[fac].x, tz: doorPts[fac].z,
+    x: exitPt.x, z: exitPt.z,
+    tx: door.x, tz: door.z,
+    path: [{ x: gapX, z: exitPt.z }, { x: gapX, z: door.z }, { x: door.x, z: door.z }],
+    exitPt, gapX,
     facility: fac, state: 'walk_in', t: 0, wait: 0,
     speed: npc.walk_speed_mps * 2.0,
     bubbleT: 0, bob: 0, flip: false,
     pay: 0, done: false, restroom: false,
     vehicle: v,
+    // 복귀 동선 — 왔던 길(경계 통로 → 차 문 옆)을 그대로 되짚어 차로 돌아갑니다.
+    returnPath() {
+      const e = this.exitPt;
+      this.tx = e.x; this.tz = e.z;
+      return [{ x: this.gapX, z: this.z }, { x: this.gapX, z: e.z }, { x: e.x, z: e.z }];
+    },
   };
   // 가판대 품절이면 불만
   if (fac === 'snack_stall' && G.placed.__stall && G.stallStock <= 0) {
@@ -1415,6 +1577,17 @@ function moveTo(g, tx, tz, dt) {
   if (Math.abs(dx) > 0.02) g.flip = (A * dx + B * dz) < 0;   // 화면 x 방향
   g.bob = Math.sin(performance.now() / 110 + g.x * 3) * 1.6;
   return dist - step < 0.05;
+}
+
+// 경유지(path) 를 순서대로 따라가고, 다 돌면 tx/tz 로. 도착하면 true.
+function walkStep(g, dt) {
+  const p = (g.path && g.path.length) ? g.path[0] : { x: g.tx, z: g.tz };
+  if (!moveTo(g, p.x, p.z, dt)) return false;
+  if (g.path && g.path.length) {
+    g.path.shift();
+    return g.path.length === 0;
+  }
+  return true;
 }
 
 // ──────────────────────────────────────────────────────────── 업데이트
@@ -1477,33 +1650,49 @@ function update(dt, now) {
     if (G.vehicles.length < (e.max_vehicles || 7)) spawnVehicle();
     G.spawnT = spawnInterval();
   }
-  // 차량
+  // 차량 (12차: 도로 진입 → 좌회전 아크 → 칸 안쪽 전진 주차 → 후진 출차 → 아크 합류 → 퇴장)
   for (const v of G.vehicles) {
     v.t += dt;
+    const R = L.road.turnR;
     if (v.state === 'drive') {
-      if (v.bayX == null) {
-        v.x += 3.2 * dt * 2;
-        v.flip = false;
-        if (v.x > 16) v.dead = true;
-      } else {
-        // 도로로 베이 x 까지 → 베이로 진입
-        if (Math.abs(v.x - v.bayX) > 0.12 && v.z === L.road.mid) {
-          v.x += Math.sign(v.bayX - v.x) * Math.min(3.4 * 2 * dt, Math.abs(v.bayX - v.x));
-          v.flip = false;
-        } else if (v.z > L.bay.cz) {
-          v.z -= 2.2 * dt * 2;
-        } else {
-          v.z = L.bay.cz; v.state = 'parked'; v.t = 0;
-          if (G.stats) { const pk = G.vehicles.filter((o) => o.state === 'parked').length + 1; G.stats.maxParked = Math.max(G.stats.maxParked || 0, pk); }
-          // 주차비 (러시 중 코인 1.5배)
-          const pFee = Math.round(L.bay.fee * (G.rush.active ? (G.data.economy.bus_rush.coin_mul || 1) : 1));
-          G.cash += pFee;
-          G.coins.push({ x: v.x, z: v.z, amount: pFee, t: 0, ttl: 1.4, tip: G.rush.active });
-          G.dayStats.earned += pFee;
-          syncGoals();
-          // 10차: 버스는 도착할 때만 '단체' 말풍선 (스프라이트는 4명 압축)
-          if (v.group) { groupArrival(v); sfx('bus', 0.8); }
-        }
+      let sp = VEH.cruise;
+      if (v.bayX != null) {
+        const left = (v.bayX - R) - v.x;                 // 회전 시작점까지 남은 거리
+        if (left < 8) sp = Math.max(VEH.brake, VEH.cruise * clamp(left / 8, 0.5, 1));
+      }
+      sp = Math.min(sp, laneGap(v));
+      v.x += sp * dt;
+      v.sprite = v.baseSprite + '_e';
+      if (v.bayX != null && v.x >= v.bayX - R) {
+        v.x = v.bayX - R; v.z = L.road.lane;
+        v.state = 'turn_in'; v.turn = 0;
+      } else if (v.x > L.road.exitX) {
+        v.dead = true;                                   // 화면 밖에서 사라짐
+      }
+    } else if (v.state === 'turn_in') {
+      // 중심 (bayX-R, lane-R) 의 사분원 — 시작: 도로 +X, 끝: 칸 안쪽 -Z
+      const cx = v.bayX - R, cz = L.road.lane - R;
+      v.turn = Math.min(Math.PI / 2, v.turn + (VEH.turn / R) * dt);
+      v.x = cx + R * Math.sin(v.turn);
+      v.z = cz + R * Math.cos(v.turn);
+      v.sprite = v.baseSprite + (v.turn < 0.42 ? '_e' : v.turn < 1.18 ? '_d' : '_n');
+      if (v.turn >= Math.PI / 2) {
+        v.x = v.bayX; v.z = cz; v.state = 'pull_in'; v.t = 0;
+      }
+    } else if (v.state === 'pull_in') {
+      v.z -= VEH.bay * dt;
+      v.sprite = v.baseSprite + '_n';
+      if (v.z <= L.bay.cz) {
+        v.z = L.bay.cz; v.state = 'parked'; v.t = 0;
+        if (G.stats) { const pk = G.vehicles.filter((o) => o.state === 'parked').length + 1; G.stats.maxParked = Math.max(G.stats.maxParked || 0, pk); }
+        // 주차비 (러시 중 코인 1.5배)
+        const pFee = Math.round(L.bay.fee * (G.rush.active ? (G.data.economy.bus_rush.coin_mul || 1) : 1));
+        G.cash += pFee;
+        G.coins.push({ x: v.x, z: v.z, amount: pFee, t: 0, ttl: 1.4, tip: G.rush.active });
+        G.dayStats.earned += pFee;
+        syncGoals();
+        // 10차: 버스는 도착할 때만 '단체' 말풍선 (스프라이트는 4명 압축)
+        if (v.group) { groupArrival(v); sfx('bus', 0.8); }
       }
     } else if (v.state === 'parked') {
       // 손님 내리기
@@ -1511,15 +1700,28 @@ function update(dt, now) {
       if (v.spawned < v.spriteCount && v.t > 0.7 + v.spawned * 0.75 && st < 3) spawnGuest(v);
       const left = G.guests.some((g) => g.vehicle === v);
       if ((v.spawned >= v.spriteCount && !left && v.t > 3) || v.t > v.stay + 12) {
-        v.state = 'pull_out'; v.t = 0;
+        v.state = 'back_out'; v.t = 0;
       }
-    } else if (v.state === 'pull_out') {
-      if (v.z < L.road.mid) v.z = Math.min(L.road.mid, v.z + 2.2 * dt * 2);
-      else { v.state = 'exit'; }
+    } else if (v.state === 'back_out') {
+      // 후진으로 칸에서 빠져나와 합류 지점까지 (차 앞은 칸 안쪽 — 스프라이트 _n 유지)
+      v.z += VEH.reverse * dt;
+      v.sprite = v.baseSprite + '_n';
+      if (v.z >= L.road.lane - R) {
+        v.z = L.road.lane - R;
+        if (laneClearFor(v)) { v.state = 'turn_out'; v.turn = 0; }
+      }
+    } else if (v.state === 'turn_out') {
+      // 중심 (bayX+R, lane-R) — 시작: 칸 쪽 -Z, 끝: 도로 +X
+      const cx = v.bayX + R, cz = L.road.lane - R;
+      v.turn = Math.min(Math.PI / 2, v.turn + (VEH.turn / R) * dt);
+      v.x = cx - R * Math.cos(v.turn);
+      v.z = cz + R * Math.sin(v.turn);
+      v.sprite = v.baseSprite + (v.turn < 0.42 ? '_n' : v.turn < 1.18 ? '_d' : '_e');
+      if (v.turn >= Math.PI / 2) { v.state = 'exit'; v.z = L.road.lane; v.x = v.bayX + R; }
     } else if (v.state === 'exit') {
-      v.x += 3.6 * 2 * dt;
-      v.flip = false;
-      if (v.x > 16) v.dead = true;
+      v.x += VEH.exit * dt;
+      v.sprite = v.baseSprite + '_e';
+      if (v.x > L.road.exitX) v.dead = true;
     }
   }
   G.vehicles = G.vehicles.filter((v) => !v.dead);
@@ -1529,7 +1731,7 @@ function update(dt, now) {
     g.t += dt;
     if (g.state === 'walk_in') {
       // 목적지 근처 도착 시 시설 앞에 줄 서기
-      if (moveTo(g, g.tx, g.tz, dt)) {
+      if (walkStep(g, dt)) {
         g.state = 'serving';
         g.t = 0;
         const q = G.guests.filter((o) => o.facility === g.facility && o.state === 'serving').length;
@@ -1566,9 +1768,9 @@ function update(dt, now) {
         if (G.happyCount % 3 === 0) G.rep = Math.min(G.data.economy.reputation_max, G.rep + G.data.economy.happy_review_reputation);
         // 화장실 들르기
         if (hasFacility('restroom') && Math.random() < 0.35) {
-          g.state = 'to_rest'; g.tx = 6.6 + rand(-0.6, 0.6); g.tz = 3.4 + 1.6;
+          g.state = 'to_rest'; g.path = null; g.tx = 6.6 + rand(-0.6, 0.6); g.tz = 3.4 + 1.6;
         } else {
-          g.state = 'walk_out'; g.tx = g.vehicle.x; g.tz = g.vehicle.z + 0.4;
+          g.state = 'walk_out'; g.path = g.returnPath();
         }
         g.done = true;
       }
@@ -1588,9 +1790,9 @@ function update(dt, now) {
         }
       }
     } else if (g.state === 'rest') {
-      if (g.t > 1.6) { g.state = 'walk_out'; g.tx = g.vehicle.x; g.tz = g.vehicle.z + 0.4; }
+      if (g.t > 1.6) { g.state = 'walk_out'; g.path = g.returnPath(); }
     } else if (g.state === 'walk_out') {
-      if (moveTo(g, g.tx, g.tz, dt) || g.t > 22) { g.dead = true; }
+      if (walkStep(g, dt) || g.t > 24) { g.dead = true; }
       if (g.mood === 'bad' && !g.penal) {
         g.penal = true;
         if (G.stats) G.stats.walkout++;
@@ -1620,6 +1822,8 @@ function update(dt, now) {
     $('#clean-chip').classList.add('hide');
   }
   $('#daynum').textContent = G.day + '일차';
+  // 12차: 자동 저장 (3초 스로틀)
+  saveGame(false);
 }
 
 // ──────────────────────────────────────────────────────────── 렌더 루프
@@ -2109,7 +2313,8 @@ async function boot() {
     }),
     phaseReady: (p) => phaseLoaded(p),
     bubbles: () => G.bubbles.map((b) => ({ text: b.text, mood: b.mood, big: !!b.big, keep: !!b.keep, up: b.up })),
-    vehicles: () => G.vehicles.map((v) => ({ type: v.type, state: v.state, pax: v.pax, sprites: v.spriteCount, group: !!v.group })),
+    vehicles: () => G.vehicles.map((v) => ({ type: v.type, state: v.state, pax: v.pax, sprites: v.spriteCount, group: !!v.group,
+      x: +v.x.toFixed(2), z: +v.z.toFixed(2), bayX: v.bayX, sprite: v.sprite })),
     loadPhase: (p) => ensurePhase(p).then((ok) => { if (ok && G.ready && !G.skyCanvas[p]) G.skyCanvas[p] = composeSky(p); return ok; }),
     sim: (sec) => { const n = Math.round(sec * 60); for (let i = 0; i < n; i++) update(1 / 60, performance.now()); return G.stats; },
     state: () => ({
@@ -2180,6 +2385,12 @@ async function boot() {
       return { id, type: e.type, level: levelOfEntity(e) };
     },
     audio: () => (window.RSTAudio ? RSTAudio.state() : null),
+    // 12차: 저장/복원 확인용
+    saveNow: () => { saveGame(true); return !!loadSave(); },
+    saved: () => loadSave(),
+    wipeSave: () => clearSave(),
+    guests: () => G.guests.map((g) => ({ npc: g.npc, state: g.state, x: +g.x.toFixed(2), z: +g.z.toFixed(2), path: (g.path || []).length })),
+    layout: () => ({ road: { ...L.road }, bay: { ...L.bay } }),
     setMute: (v) => {
       if (!window.RSTAudio) return null;
       RSTAudio.setMuted(v);
@@ -2226,10 +2437,14 @@ $('#opt-auto').addEventListener('change', (e) => { G.autoTime = e.target.checked
 $('#opt-grid').addEventListener('change', (e) => { G.showGrid = e.target.checked; });
 $('#opt-badge').addEventListener('change', (e) => { G.badge = e.target.checked; updateBadge(); });
 $('#btn-reset').addEventListener('click', () => {
-  initGame(); buildChips(); selectNone(); $('#settings').classList.remove('show'); $('#settings').classList.add('hide'); toast('처음부터 다시 시작!');
+  clearSave();
+  initGame(true); buildChips(); selectNone(); $('#settings').classList.remove('show'); $('#settings').classList.add('hide'); toast('처음부터 다시 시작!');
 });
 $('#btn-replay-intro').addEventListener('click', () => { $('#settings').classList.remove('show'); $('#settings').classList.add('hide'); showIntro(); });
 window.addEventListener('resize', () => { if (G.ready) { resize(); } });
+// 12차: 탭을 벗어나거나 앱을 내릴 때 즉시 저장
+window.addEventListener('pagehide', () => saveGame(true));
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(true); });
 window.addEventListener('orientationchange', () => setTimeout(() => { if (G.ready) resize(); }, 250));
 
 // ──────────────────────────────────────────────────────────── 11차: 사운드 UI

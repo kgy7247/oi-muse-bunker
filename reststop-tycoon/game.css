@@ -33,6 +33,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
 }
 .icon-btn:active{transform:scale(.94)}
+.icon-btn svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 .icon-btn.sm{width:28px;height:28px;font-size:13px;border-radius:9px}
 .primary-btn{
   display:block;width:100%;padding:12px;border-radius:14px;font-weight:800;font-size:15px;
@@ -84,9 +85,12 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 }
 .tod button.on{background:linear-gradient(180deg,rgba(255,200,140,.95),rgba(255,150,90,.9));color:#33200f;opacity:1;box-shadow:0 2px 8px rgba(255,150,80,.3)}
 #dayline{
-  margin-top:7px;display:flex;gap:7px;align-items:baseline;
-  font-size:10.5px;color:#e8d6c4;opacity:.82;text-shadow:0 1px 3px rgba(0,0,0,.6);
-  pointer-events:none;
+  margin-top:7px;display:flex;gap:7px;align-items:baseline;width:max-content;max-width:100%;
+  padding:4px 9px 4px 8px;border-radius:9px;
+  background:linear-gradient(90deg,rgba(26,20,32,.66),rgba(26,20,32,.34));
+  border:1px solid rgba(255,225,190,.16);
+  font-size:10.5px;color:#f2e3d3;text-shadow:0 1px 2px rgba(0,0,0,.75);
+  pointer-events:none;backdrop-filter:blur(2px);
 }
 #dayline b{font-size:11.5px;color:#ffd6a6}
 
@@ -97,7 +101,9 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .chip.goals i s{display:block;height:100%;width:0%;background:linear-gradient(90deg,#ffd166,#ff9f52);text-decoration:none;transition:width .3s}
 .chip.goals.done{border-color:rgba(255,207,106,.7);box-shadow:0 0 0 2px rgba(255,190,110,.28)}
 .goals-panel{
-  position:absolute;left:10px;right:10px;top:calc(104px + var(--safe-t));z-index:12;
+  position:absolute;left:50%;transform:translateX(-50%);
+  width:min(400px, calc(100vw - 20px));
+  top:calc(104px + var(--safe-t));z-index:12;
   padding:9px 11px 10px;border-radius:16px;
   background:linear-gradient(180deg,rgba(46,34,56,.97),rgba(24,18,32,.98));
   border:1px solid rgba(255,200,140,.3);box-shadow:0 16px 40px rgba(0,0,0,.5);
