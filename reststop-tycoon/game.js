@@ -1,8 +1,12 @@
 /* =====================================================================
-   시골 휴게소 힐링 타이쿤 — 10차 배치: 플레이어블 웹 프로토타입
+   시골 휴게소 힐링 타이쿤 — 11차 배치: 플레이어블 웹 프로토타입
    ─────────────────────────────────────────────────────────────────────
-   · 10차(뮤즈 확정, 작업방 186): 버스 단체 말풍선·인원 배지 / 4시간대 배경
-     지연 로딩(+다음 시간대 프리페치) / 초반 2~3분 밸런스 튜닝
+   · 11차(건엽님 실기기 피드백 2026-12-14): "뒤에 배경이랑 건물이랑 너무 동동뜨고
+     건물짓고나서 할게없네 사운드는?"
+     - 지평선 안개·그라데이션 블렌딩 띠 + 근경 언덕·나무 실루엣·울타리 레이어
+     - 모든 건물·차량·손님·나무 밑에 접지 그림자(AO + 소프트 드롭 섀도우)
+     - Web Audio 합성 BGM/효과음(외부 파일 0) + 음소거 토글
+     - 시설별 Lv.1~5 업그레이드(레벨 배지·별) · 버스 러시 · 일일 목표 3개
    ─────────────────────────────────────────────────────────────────────
    · 8차 검증 결과를 그대로 씁니다.
      - manifest.json 의 px_per_m + ground_anchor_px 로 1타일 = 2.0 m 등각 캔버스 배치
@@ -50,6 +54,20 @@ const smooth = (t) => t * t * (3 - 2 * t);
 const won = (n) => Math.round(n).toLocaleString('ko-KR');
 const hexRgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 const rgba = (h, a) => { const [r, g, b] = hexRgb(h); return `rgba(${r},${g},${b},${a})`; };
+const mixHex = (a, b, t) => {
+  const A2 = hexRgb(a), B2 = hexRgb(b);
+  const c = A2.map((v, i) => Math.round(lerp(v, B2[i], clamp(t, 0, 1))));
+  return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
+};
+// 결정적 난수 — 배경 실루엣이 프레임마다 흔들리지 않게
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 
 // 가중 랜덤
 function wpick(obj) {
@@ -90,6 +108,11 @@ const G = {
   stats: null,          // 계측: 도착 대수·결제·단체 인원 (10차 밸런스 근거)
   introSeen: false, introCut: 0,
   lastTap: 0,
+  // 11차
+  rush: { active: false, t: 0, cd: 0, used: 0 },
+  goals: [], dayStats: { served: 0, earned: 0, rush: 0 },
+  horizon: {}, horizonBand: null,
+  feverParts: [], levelFx: [],
 };
 
 // ──────────────────────────────────────────────────────────── 레이아웃 (m 단위)
@@ -350,6 +373,8 @@ function buildGround() {
   // 페이즈별 하늘 합성 캐시
   G.skyCanvas = {};
   for (const p of PHASES) if (phaseLoaded(p)) G.skyCanvas[p] = composeSky(p);
+  // 11차: 지평선 안개 블렌딩 띠(페이즈별) — 지면·하늘이 맞닿는 직선을 감춥니다
+  buildHorizons();
   // 비네트 캐시
   {
     const vc = document.createElement('canvas');
@@ -491,6 +516,124 @@ function drawGround() {
   }
 }
 
+// ── 11차: 지평선 블렌딩 ─────────────────────────────────────────
+// 원경(하늘에 구운 산) → 근경 언덕 → 나무 실루엣 → 울타리 → 안개 띠 순으로 겹쳐
+// 하늘·잔디가 일직선으로 뚝 끊기는 경계를 없앱니다. 페이즈별로 한 번만 구워 캐시.
+function buildHorizons() {
+  if (!G.W || !G.data) return;
+  G.horizon = {};
+  G.horizonBand = { top: Math.round(G.horizonY - 110), h: 260 };
+  for (const p of PHASES) G.horizon[p] = buildHorizonBand(p);
+}
+function buildHorizonBand(p) {
+  const W = Math.max(1, G.W), dpr = Math.min(G.dpr, 2);
+  const top = G.horizonY - 110, h = 260;
+  const c = document.createElement('canvas');
+  c.width = Math.round(W * dpr); c.height = Math.round(h * dpr);
+  const g = c.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.translate(0, -top);
+  const t = (G.data.time_of_day && G.data.time_of_day[p]) || {};
+  const haze = t.haze_color || '#cfe2e4';
+  const fog = t.fog_color || haze;
+  const night = p === 'night';
+  const H = G.horizonY;
+  const rnd = mulberry32(0x51f3 + PHASES.indexOf(p) * 977);
+
+  // 1) 원경 언덕 — 지평선 바로 위/아래를 넘나들며 산자락을 잇습니다
+  drawHillRow(g, H, -22, 22, mixHex(haze, night ? '#2b3550' : '#71888f', 0.38), 0.55, rnd, 5);
+  // 2) 근경 언덕 — 지평선을 살짝 덮어 잔디와 맞물리게
+  drawHillRow(g, H, 4, 15, mixHex(haze, night ? '#22303f' : '#4f6d58', 0.52), 0.8, rnd, 7);
+  // 3) 나무 실루엣 줄
+  drawTreeRow(g, H + 24, mixHex(haze, night ? '#1b2a34' : '#34503a', 0.42), 0.92, rnd);
+  // 4) 부지 뒤편 울타리 (월드 z 고정 — 아이소 시선을 따라간다)
+  drawFenceRow(g, haze, night);
+  // 5) 안개 띠 — 지평선에서 가장 진하고 위아래로 사라짐
+  const y0 = H - 100, y1 = H + 120, span = y1 - y0;
+  const gr = g.createLinearGradient(0, y0, 0, y1);
+  gr.addColorStop(0, rgba(haze, 0));
+  gr.addColorStop((H - 10 - y0) / span, rgba(haze, 0.26));
+  gr.addColorStop((H + 6 - y0) / span, rgba(haze, 0.42));
+  gr.addColorStop((H + 42 - y0) / span, rgba(fog, 0.14));
+  gr.addColorStop(1, rgba(fog, 0));
+  g.fillStyle = gr;
+  g.fillRect(0, y0, W, span);
+  return c;
+}
+function drawHillRow(g, baseY, dy, amp, color, alpha, rnd, bumps) {
+  const W = G.W + 60;
+  g.save();
+  g.globalAlpha = alpha; g.fillStyle = color;
+  const pts = [];
+  const n = bumps;
+  for (let i = 0; i <= n; i++) pts.push({ x: (W / n) * i - 30, y: baseY + dy - rnd() * amp });
+  g.beginPath();
+  g.moveTo(pts[0].x, pts[0].y);
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i], p1 = pts[i + 1];
+    g.quadraticCurveTo(p0.x, p0.y, (p0.x + p1.x) / 2, (p0.y + p1.y) / 2);
+  }
+  g.lineTo(W + 40, baseY + 80); g.lineTo(-40, baseY + 80); g.closePath(); g.fill();
+  g.restore();
+}
+function drawTreeRow(g, baseY, color, alpha, rnd) {
+  g.save();
+  g.globalAlpha = alpha; g.fillStyle = color;
+  for (let x = -12; x < G.W + 12; x += 12 + rnd() * 24) {
+    const hh = 8 + rnd() * 16, w = 4 + rnd() * 5;
+    if (rnd() < 0.34) {
+      g.beginPath(); g.arc(x, baseY - hh * 0.55, w * 0.95, 0, Math.PI * 2); g.fill();
+      g.fillRect(x - 0.8, baseY - hh * 0.55, 1.6, hh * 0.55);
+    } else {
+      g.beginPath(); g.moveTo(x, baseY - hh); g.lineTo(x + w, baseY); g.lineTo(x - w, baseY); g.closePath(); g.fill();
+    }
+  }
+  g.restore();
+}
+function drawFenceRow(g, haze, night) {
+  // 화면 공간 울타리 — 지평선 바로 아래를 따라가며 양끝은 안개에 사라집니다.
+  const col = mixHex(haze, night ? '#0f1620' : '#4a3a2c', night ? 0.6 : 0.62);
+  const y0 = G.horizonY + 30;
+  const W = G.W;
+  g.save();
+  const grad = g.createLinearGradient(0, 0, W, 0);
+  grad.addColorStop(0, rgba(col, 0));
+  grad.addColorStop(0.14, rgba(col, night ? 0.42 : 0.52));
+  grad.addColorStop(0.86, rgba(col, night ? 0.42 : 0.52));
+  grad.addColorStop(1, rgba(col, 0));
+  g.strokeStyle = grad; g.fillStyle = grad;
+  const posts = [];
+  for (let x = -10; x <= W + 10; x += 14) {
+    const y = y0 + Math.sin(x * 0.021) * 2.6;
+    posts.push({ x, y });
+    g.fillRect(x - 0.9, y - 13, 1.8, 13);
+  }
+  g.lineWidth = 1.1;
+  for (const k of [0.34, 0.82]) {
+    g.beginPath();
+    posts.forEach((p, i) => {
+      const y = p.y - 13 * k;
+      i ? g.lineTo(p.x, y) : g.moveTo(p.x, y);
+    });
+    g.stroke();
+  }
+  g.restore();
+}
+function drawHorizon() {
+  if (!G.horizonBand) return;
+  const top = G.horizonBand.top, h = G.horizonBand.h;
+  const a = G.horizon[G.from], b = G.horizon[G.to];
+  if (!b || G.mix >= 0.999 || G.from === G.to) {
+    const img = b || a;
+    if (img) ctx.drawImage(img, 0, top, G.W, h);
+    return;
+  }
+  if (a) ctx.drawImage(a, 0, top, G.W, h);
+  ctx.globalAlpha = smooth(clamp(G.mix, 0, 1));
+  ctx.drawImage(b, 0, top, G.W, h);
+  ctx.globalAlpha = 1;
+}
+
 // 주차 베이 데칼 (지면 위, 엔티티 아래)
 function drawDecals() {
   for (const bx of L.bay.xs) drawSprite('parking_tile', bx, L.bay.cz, {});
@@ -543,19 +686,45 @@ function roundRect(c, x, y, w, h, r) {
   c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
 }
 
-// 접지 그림자 — 2.5D 스프라이트가 지면에 붙어 보이게
+// 접지 그림자 — 2.5D 스프라이트가 땅에 촥 붙어 보이게 (11차)
+// AO(발밑 진한 타원) + 태양 반대쪽으로 번지는 소프트 드롭 섀도우 2겹.
+function shadowTex() {
+  if (G.shadowTex) return G.shadowTex;
+  const N = 128;
+  const c = document.createElement('canvas'); c.width = N; c.height = N;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(N / 2, N / 2, 0, N / 2, N / 2, N / 2);
+  gr.addColorStop(0, 'rgba(16,9,22,.95)');
+  gr.addColorStop(0.42, 'rgba(16,9,22,.62)');
+  gr.addColorStop(0.72, 'rgba(16,9,22,.20)');
+  gr.addColorStop(1, 'rgba(16,9,22,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, N, N);
+  G.shadowTex = c;
+  return c;
+}
+function shadowStrength() { return lerp(1, 0.40, clamp(G.nightAmt || 0, 0, 1)); }
 function drawShadows(ents) {
+  const tex = shadowTex();
+  const sunA = shadowStrength();
   ctx.save();
   for (const e of ents) {
-    if (e.kind === 'guest' || e.kind === 'vehicle') continue;
     const s = G.sprites[e.name];
-    if (!s) continue;
-    const w = Math.max(1.4, s.meta.bbox_m[0]) * 0.55 * G.ppm;
-    const d = Math.max(1.4, s.meta.bbox_m[2]) * 0.55 * G.ppm;
-    const p = proj(e.x + 0.25, e.z + 0.15);
-    ctx.globalAlpha = 0.22;
-    ctx.fillStyle = '#1b1220';
-    ctx.beginPath(); ctx.ellipse(p.x, p.y, w, d * 0.5 + 2, 0, 0, Math.PI * 2); ctx.fill();
+    let r = 0.8;
+    if (s && s.meta && s.meta.bbox_m) r = Math.max(0.55, s.meta.bbox_m[0] * 0.5);
+    let amp = 1;
+    let dx = 0.22, dy = 0.09;
+    if (e.kind === 'guest') { r = 0.34; amp = 0.9; }
+    else if (e.kind === 'vehicle') { r = Math.max(0.95, r); amp = 1.05; }
+    else if (e.kind === 'lamp') { r = 0.45; }
+    else if (e.kind === 'decor') { amp = 1.0; dx = 0.06; dy = 0.03; }   // 나무·소품은 발밑에 붙게
+    const p = proj(e.x, e.z);
+    const rx = r * G.ppm, ry = rx * 0.62;
+    // 1) 소프트 드롭 섀도우 — 해 반대쪽으로 살짝 밀림
+    ctx.globalAlpha = 0.26 * sunA * amp;
+    ctx.drawImage(tex, p.x - rx * 1.32 + G.ppm * dx, p.y - ry * 1.32 + G.ppm * dy, rx * 2.64, ry * 2.64);
+    // 2) 접지 AO — 스프라이트 발밑에 진하게
+    ctx.globalAlpha = (e.kind === 'decor' ? 0.6 : 0.52) * sunA * amp;
+    ctx.drawImage(tex, p.x - rx * 0.76, p.y - ry * 0.76, rx * 1.52, ry * 1.52);
   }
   ctx.globalAlpha = 1;
   ctx.restore();
@@ -617,6 +786,117 @@ function drawGroupBadges() {
     ctx.fillText(txt, p.x, y + h / 2 + 0.5);
     ctx.globalAlpha = 1;
   }
+}
+
+// 11차: 시설 레벨 배지 (Lv.2 이상) + 선택 시설 별 5개
+function drawLevelBadges() {
+  const fonts = '800 9px -apple-system,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif';
+  for (const e of collectEntities()) {
+    if (!e.id) continue;
+    if (e.kind !== 'facility' && e.kind !== 'built' && e.kind !== 'lamp') continue;
+    const type = e.id === '__hall' ? 'main_hall' : e.id === '__stall' ? 'snack_stall' : e.type;
+    const lv = e.id === '__hall' ? G.mainLevel : (G.placed[e.id] ? (G.placed[e.id].level || 1) : 1);
+    if (!lv || lv < 2) continue;
+    const box = screenBox(e);
+    if (!box) continue;
+    if (box.y1 - box.y0 < 34) continue;            // 멀리 작게 보이는 건 배지 생략
+    const cx = box.px, cy = box.y0 - 11;
+    const max = Math.min(5, maxLevelOf(type));
+    const gold = lv >= max;
+    const txt = gold ? 'MAX' : 'Lv.' + lv;
+    ctx.font = fonts; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const tw = ctx.measureText(txt).width;
+    const w = tw + 12, h = 13.5;
+    roundRect(ctx, cx - w / 2, cy - h, w, h, 6.5);
+    ctx.fillStyle = gold ? 'rgba(74,50,12,.92)' : 'rgba(28,20,36,.82)';
+    ctx.fill();
+    ctx.strokeStyle = gold ? 'rgba(255,214,120,.95)' : 'rgba(255,214,170,.38)';
+    ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = gold ? '#ffe9a8' : '#ffe3c2';
+    ctx.fillText(txt, cx, cy - h / 2 + 0.5);
+  }
+  // 선택한 시설 위엔 큰 별 5개
+  const sel = G.selected;
+  if (sel && (sel.kind === 'facility' || sel.kind === 'built')) {
+    const type = sel.id === '__hall' ? 'main_hall' : sel.id === '__stall' ? 'snack_stall' : sel.type;
+    const lv = sel.id === '__hall' ? G.mainLevel : (G.placed[sel.id] ? (G.placed[sel.id].level || 1) : 1);
+    const box = screenBox(sel);
+    if (box) {
+      const max = Math.min(5, maxLevelOf(type));
+      const cx = box.px, cy = box.y0 - 32;
+      ctx.font = '900 13px -apple-system,system-ui,sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const gap = 13, x0 = cx - ((max - 1) * gap) / 2;
+      for (let i = 0; i < max; i++) {
+        ctx.fillStyle = i < lv ? '#ffcf6a' : 'rgba(255,255,255,.22)';
+        ctx.shadowColor = i < lv ? 'rgba(255,180,80,.8)' : 'transparent';
+        ctx.shadowBlur = i < lv ? 7 : 0;
+        ctx.fillText('★', x0 + i * gap, cy);
+      }
+      ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
+    }
+  }
+}
+
+// 레벨업 시설 위로 떠오르는 "Lv.n" 효과
+function drawLevelFx(dt) {
+  if (!G.levelFx.length) return;
+  ctx.save();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const f of G.levelFx) {
+    f.t += dt;
+    const p = proj(f.x, f.z);
+    const a = clamp(Math.min(f.t * 4, (f.ttl - f.t) * 2), 0, 1);
+    ctx.globalAlpha = a;
+    ctx.font = '900 15px -apple-system,system-ui,sans-serif';
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(50,26,8,.75)';
+    const y = p.y - 34 - f.t * 24;
+    ctx.strokeText(f.text, p.x, y);
+    ctx.fillStyle = '#ffd98a';
+    ctx.fillText(f.text, p.x, y);
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+  G.levelFx = G.levelFx.filter((f) => f.t < f.ttl);
+}
+
+// 11차: 버스 러시 피버 연출 — 따뜻한 비네트 + 속도선 + 불티
+function drawFever(now) {
+  if (!G.rush.active) return;
+  const cfg = G.data.economy.bus_rush || {};
+  const col = cfg.fever_tint || '#ff8a3c';
+  const pulse = 0.5 + 0.5 * Math.sin(now / 130);
+  ctx.save();
+  const gr = ctx.createRadialGradient(G.W / 2, G.H * 0.6, G.H * 0.16, G.W / 2, G.H * 0.6, G.H * 0.95);
+  gr.addColorStop(0, rgba(col, 0));
+  gr.addColorStop(0.55, rgba(col, 0.06 + 0.05 * pulse));
+  gr.addColorStop(1, rgba(col, 0.20 + 0.14 * pulse));
+  ctx.fillStyle = gr; ctx.fillRect(0, 0, G.W, G.H);
+  // 바닥에서 올라오는 열기
+  const gb = ctx.createLinearGradient(0, G.H * 0.72, 0, G.H);
+  gb.addColorStop(0, rgba(col, 0));
+  gb.addColorStop(1, rgba(col, 0.10 + 0.06 * pulse));
+  ctx.fillStyle = gb; ctx.fillRect(0, G.H * 0.72, G.W, G.H * 0.28);
+  ctx.strokeStyle = `rgba(255,226,180,${0.13 + 0.10 * pulse})`;
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 9; i++) {
+    const t = (now / 420 + i * 0.11) % 1;
+    const x = t * (G.W + 200) - 100;
+    const y = G.H * (0.22 + 0.62 * ((i * 0.137) % 1));
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 46, y + 14); ctx.stroke();
+  }
+  ctx.restore();
+  // 불티
+  if (Math.random() < 0.5) G.feverParts.push({ x: rand(-20, G.W + 20), y: G.H * 0.95, vy: rand(-190, -80), vx: rand(-26, 26), t: 0, ttl: rand(0.8, 1.7), r: rand(1.2, 3.2) });
+  for (const p of G.feverParts) { p.t += 1 / 60; p.x += p.vx / 60; p.y += p.vy / 60; }
+  G.feverParts = G.feverParts.filter((p) => p.t < p.ttl);
+  for (const p of G.feverParts) {
+    const a = (1 - p.t / p.ttl) * 0.85;
+    ctx.globalAlpha = a;
+    ctx.fillStyle = p.r > 2.4 ? '#ffcf6a' : '#ff9a52';
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
 }
 
 function drawCoins() {
@@ -701,22 +981,151 @@ function resize() {
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
   layoutCamera();
-  if (G.ready) { G.skyCanvas = {}; buildGround(); }
+  if (G.ready) { G.skyCanvas = {}; buildGround(); syncSheetHeight(); }
 }
 
 // ──────────────────────────────────────────────────────────── 게임 초기화
 function initGame() {
   G.cash = G.data.economy.starting_cash;
   G.rep = G.data.economy.starting_reputation;
-  G.stallStock = G.data.facilities.snack_stall.level_1.stock_per_day;
   G.slots = SLOTS.map((s) => ({ ...s }));
   G.placed = { __hall: { type: 'reststop_main', level: 1 }, __stall: { type: 'snack_stall', level: 1 } };
+  G.stallStock = stallDailyStock();
   G.mainLevel = 1;
   G.vehicles = []; G.guests = []; G.coins = []; G.bubbles = [];
   G.day = 1; G.dayT = 0; G.clean = 100; G.cleaning = 0; G.rep = 0;
   G.spawnT = 3.5; G.runT = 0; G.happyCount = 0;
+  G.rush = { active: false, t: 0, cd: 0, used: 0 };
+  G.feverParts = []; G.levelFx = [];
   G.stats = { arrived: 0, byType: {}, served: 0, paid: 0, paidBy: {}, walkout: 0, groupPax: 0, maxParked: 0 };
+  setupGoals();
+  if (window.RSTAudio) { RSTAudio.setRush(false); RSTAudio.setMood(G.data.time_of_day.default || 'day'); }
   setPhase(G.data.time_of_day.default || 'day', true);
+  updateRushUI(true);
+}
+
+// ──────────────────────────────────────────────────────────── 11차: 일일 목표
+function goalTarget(g) {
+  const base = g.base_target || 0;
+  const grow = g.per_day_growth || 0;
+  const cap = g.max_target == null ? Infinity : g.max_target;
+  return Math.max(1, Math.min(cap, Math.round(base + (G.day - 1) * grow)));
+}
+function setupGoals() {
+  const gd = (G.data.daily_goals && G.data.daily_goals.goals) || [];
+  G.goals = gd.map((g) => {
+    const target = goalTarget(g);
+    return {
+      ...g, target, prog: 0, done: false,
+      label: String(g.label || '').replace('{target}', g.metric === 'earned' ? won(target) : target),
+    };
+  });
+  G.dayStats = { served: 0, earned: 0, rush: 0 };
+  renderGoals();
+  updateGoalChip();
+}
+function syncGoals() {
+  let doneNow = [];
+  for (const goal of G.goals) {
+    if (goal.done) continue;
+    const v = G.dayStats[goal.metric] || 0;
+    goal.prog = v;
+    if (v >= goal.target) {
+      goal.done = true;
+      goal.prog = goal.target;
+      G.cash += goal.reward || 0;
+      doneNow.push(goal);
+    }
+  }
+  if (doneNow.length) {
+    for (const g2 of doneNow) {
+      toast(`🎯 목표 달성! ${g2.label} · 보너스 +${won(g2.reward)}원`);
+      G.coins.push({ x: L.hall.x, z: L.hall.z + 2, amount: g2.reward, t: 0, ttl: 1.8, tip: true });
+    }
+    sfx('goal', 0.5);
+    renderGoals();
+  }
+  updateGoalChip();
+  return doneNow.length;
+}
+function renderGoals() {
+  const list = $('#goals-list');
+  if (!list) return;
+  if (!G.goals.length) { list.innerHTML = '<div class="gp-foot">목표 데이터를 불러오는 중…</div>'; return; }
+  list.innerHTML = G.goals.map((g) => {
+    const pct = g.done ? 100 : clamp(Math.round((g.prog / g.target) * 100), 0, 100);
+    const val = g.metric === 'earned'
+      ? `${won(Math.min(g.prog, g.target))} / ${won(g.target)}원`
+      : `${Math.min(Math.round(g.prog), g.target)} / ${g.target}${g.metric === 'served' ? '명' : g.metric === 'rush' ? '회' : ''}`;
+    return `<div class="gp-row${g.done ? ' done' : ''}">
+      <div class="gp-top"><span class="em">${g.icon || '🎯'}</span><span>${g.label}</span><span class="rw">${g.done ? '달성 +' + won(g.reward) : '+' + won(g.reward)}</span></div>
+      <div class="gp-bar"><s style="width:${pct}%"></s></div>
+      <div class="gp-top" style="opacity:.72;font-size:10px"><span>${val}</span></div>
+    </div>`;
+  }).join('');
+  const d = $('#gp-day'); if (d) d.textContent = G.day + '일차';
+}
+function updateGoalChip() {
+  const total = G.goals.length || 3;
+  const done = G.goals.filter((g) => g.done).length;
+  const el = $('#goals-count'); if (el) el.textContent = `${done}/${total}`;
+  const chip = $('#goals-chip');
+  if (chip) chip.classList.toggle('done', G.goals.length > 0 && done === G.goals.length);
+  const avg = G.goals.length ? G.goals.reduce((a, g) => a + Math.min(1, g.prog / g.target), 0) / G.goals.length : 0;
+  const bar = $('#goals-mini s'); if (bar) bar.style.width = Math.round(avg * 100) + '%';
+}
+
+// ──────────────────────────────────────────────────────────── 11차: 버스 러시
+function startRush() {
+  const cfg = G.data.economy.bus_rush || { cooldown_sec: 60, duration_sec: 15, bus_spawn: 2 };
+  if (G.rush.active) { sfx('error'); toast('이미 러시 중이에요!'); return false; }
+  if (G.rush.cd > 0) { sfx('error'); toast(`러시 충전 중 — ${Math.ceil(G.rush.cd)}초 남았어요`); return false; }
+  G.rush.active = true;
+  G.rush.t = cfg.duration_sec || 15;
+  G.rush.cd = cfg.cooldown_sec || 60;
+  G.rush.used++;
+  G.dayStats.rush += 1;
+  for (let i = 0; i < (cfg.bus_spawn || 2); i++) spawnVehicle('bus');
+  G.spawnT = Math.min(G.spawnT, 0.6);
+  syncGoals();
+  if (window.RSTAudio) RSTAudio.setRush(true);
+  sfx('rush', 1);
+  toast(`🚌 버스 러시! ${G.rush.t | 0}초 동안 손님이 몰려옵니다`);
+  updateRushUI(true);
+  return true;
+}
+let rushUIKey = '';
+function updateRushUI(force) {
+  const btn = $('#btn-rush');
+  if (!btn) return;
+  const cfg = G.data.economy.bus_rush || { cooldown_sec: 60, duration_sec: 15 };
+  const dur = cfg.duration_sec || 15;
+  const pct = G.rush.active ? Math.round((G.rush.t / dur) * 100)
+    : (G.rush.cd > 0 ? Math.round((1 - G.rush.cd / (cfg.cooldown_sec || 60)) * 100) : 100);
+  const label = G.rush.active ? '러시 중' : (G.rush.cd > 0 ? '충전 중' : '버스 러시');
+  const cool = G.rush.active ? `${G.rush.t.toFixed(1)}s` : (G.rush.cd > 0 ? `${Math.ceil(G.rush.cd)}s` : '준비!');
+  const cls = G.rush.active ? 'active' : (G.rush.cd > 0 ? 'cooling' : 'ready');
+  const key = `${pct}|${label}|${cool}|${cls}`;
+  if (!force && key === rushUIKey) return;
+  rushUIKey = key;
+  btn.style.setProperty('--p', pct);
+  btn.classList.remove('active', 'cooling', 'ready');
+  btn.classList.add(cls);
+  $('#rush-label').textContent = label;
+  $('#rush-cool').textContent = cool;
+  const fv = $('#fever');
+  if (G.rush.active) {
+    fv.classList.remove('hide');
+    $('#fever-t').textContent = G.rush.t.toFixed(1) + 's';
+  } else {
+    fv.classList.add('hide');
+  }
+}
+
+// 효과음 도우미 — 오디오를 못 쓰는 환경에서도 게임은 그대로
+function sfx(name, gap) {
+  try { if (window.RSTAudio) return RSTAudio.sfx(name, gap); } catch (e) { }
+  return false;
 }
 
 // ──────────────────────────────────────────────────────────── 시간대
@@ -746,6 +1155,7 @@ function applyPhase(p, instant, seek) {
     G.from = G.to; G.to = p; G.phase = p; G.mix = 0; G.mixDur = 1.7;
   }
   updateTimeUI();
+  if (window.RSTAudio) RSTAudio.setMood(G.to);
 }
 function updateTimeUI() {
   const d = G.data.time_of_day[G.to];
@@ -756,48 +1166,117 @@ function updateTimeUI() {
 }
 
 // ──────────────────────────────────────────────────────────── 시설 헬퍼
+// 11차: 시설 레벨은 game_data.json 의 facilities.<key>.levels[0..4] 한 곳에서 읽습니다.
+//       (level_1/level_2/upgrades 는 Godot·렌더 파이프라인 호환용 미러)
+function facLevels(type) {
+  const f = G.data.facilities, sg = G.data.decor && G.data.decor.signage;
+  if (type === 'reststop_main' || type === 'main_hall') return f.main_hall.levels;
+  if (sg && sg[type] && sg[type].levels) return sg[type].levels;
+  const e = f[type];
+  return e && e.levels ? e.levels : null;
+}
+function facLevel(type, lv) {
+  const L = facLevels(type);
+  if (!L || !L.length) return null;
+  return L[clamp(Math.round(lv || 1), 1, L.length) - 1];
+}
+function maxLevelOf(type) { const L = facLevels(type); return L ? L.length : 5; }
+function placedLevel(id) { const b = G.placed[id]; return b ? (b.level || 1) : 1; }
+function levelOfType(type) {
+  for (const id in G.placed) { const b = G.placed[id]; if (b.type === type) return b.level || 1; }
+  return 1;
+}
 function facilityLevel(type) {
-  if (type === 'reststop_main') return G.mainLevel;
-  const b = Object.values(G.placed).find((x) => x.type === type);
-  return b ? b.level : 1;
+  if (type === 'reststop_main' || type === 'main_hall') return G.mainLevel;
+  return levelOfType(type);
 }
 function hasFacility(type) {
   return Object.values(G.placed).some((x) => x.type === type);
 }
+// fromLv → fromLv+1 로 올리는 비용
+function upgradeCost(type, fromLv) {
+  const L = facLevels(type);
+  if (!L) return 0;
+  const nx = L[clamp(fromLv, 1, L.length - 1)];
+  return nx ? (nx.cost || 0) : 0;
+}
+function levelUpkeep(type, lv) { const e = facLevel(type, lv); return (e && e.upkeep_per_day) || 0; }
 function upkeepPerDay() {
-  let u = 0;
-  const f = G.data.facilities;
-  if (G.placed.__hall) u += f.main_hall.level_1.upkeep_per_day;
-  if (G.placed.__stall) u += f.snack_stall.level_1.upkeep_per_day;
-  if (hasFacility('gazebo')) u += f.gazebo.level_1.upkeep_per_day;
-  if (hasFacility('restroom')) u += f.restroom.maintenance_cost_per_day;
-  if (hasFacility('storage')) u += f.storage.maintenance_cost_per_day;
+  let u = levelUpkeep('main_hall', G.mainLevel) + levelUpkeep('snack_stall', placedLevel('__stall'));
+  for (const id in G.placed) {
+    if (id === '__hall' || id === '__stall') continue;
+    const b = G.placed[id];
+    u += levelUpkeep(b.type, b.level || 1);
+  }
   return u;
 }
-function serveSec(facility) {
-  const f = G.data.facilities;
-  if (facility === 'reststop_main') {
-    const lv = G.mainLevel;
-    return lv >= 2 ? f.main_hall.level_2.serve_sec_per_customer : f.main_hall.level_1.serve_sec_per_customer;
+// 벤치·정자·안내판의 기분/만족 보너스 합 — 팁·평판에 반영
+function moodBonusTotal() {
+  let m = 0;
+  for (const id in G.placed) {
+    const b = G.placed[id];
+    const e = facLevel(b.type, b.level || 1);
+    if (!e) continue;
+    if (typeof e.mood_bonus === 'number') m += e.mood_bonus;
+    if (typeof e.satisfaction_bonus === 'number') m += e.satisfaction_bonus * 0.6;
   }
-  if (facility === 'snack_stall') return f.snack_stall.level_1.serve_sec_per_customer;
+  return m;
+}
+function restroomStat(key, def) {
+  const e = hasFacility('restroom') ? facLevel('restroom', levelOfType('restroom')) : null;
+  return e && e[key] != null ? e[key] : def;
+}
+function lampBonus() {
+  let b = 0;
+  for (const l of L.lamps) b += 0.05;
+  for (const id in G.placed) {
+    const b2 = G.placed[id];
+    if (b2.type !== 'streetlamp') continue;
+    const e = facLevel('streetlamp', b2.level || 1);
+    b += (e && e.evening_traffic_bonus) || 0.05;
+  }
+  return b;
+}
+function serveSec(facility) {
+  if (facility === 'reststop_main') {
+    const e = facLevel('main_hall', G.mainLevel);
+    return e ? e.serve_sec_per_customer : 6;
+  }
+  if (facility === 'snack_stall') {
+    const e = facLevel('snack_stall', placedLevel('__stall'));
+    let s = e ? e.serve_sec_per_customer : 3;
+    if (hasFacility('storage')) {
+      const st = facLevel('storage', levelOfType('storage'));
+      const rb = (st && st.restock_speed_bonus_pct) || 30;
+      s *= 1 - Math.min(0.35, (rb / 100) * 0.35);      // 창고 보충 속도 → 가판대 응대 단축
+    }
+    return s;
+  }
   if (facility === 'gazebo') return 2.2;
   return 2.0;
 }
-// 1인 객단가 — 시설 메뉴 단가(본관·가판대), 정자는 per_guest_price
+// 1인 객단가 — 시설 레벨의 메뉴 단가 × price_mul
 function perGuestPrice(facility) {
-  const f = G.data.facilities;
   if (facility === 'reststop_main') {
-    const l = f.main_hall.level_1;
-    let p = rand(l.menu_price_min, l.menu_price_max);
-    if (G.mainLevel >= 3) p *= 1.15;
-    return p;
+    const e = facLevel('main_hall', G.mainLevel) || facLevel('main_hall', 1);
+    return rand(e.menu_price_min, e.menu_price_max) * (e.price_mul || 1);
   }
   if (facility === 'snack_stall') {
-    const l = f.snack_stall.level_1;
-    return rand(l.menu_price_min, l.menu_price_max);
+    const e = facLevel('snack_stall', placedLevel('__stall')) || facLevel('snack_stall', 1);
+    return rand(e.menu_price_min, e.menu_price_max) * (e.price_mul || 1);
   }
-  return (f.gazebo.level_1 && f.gazebo.level_1.per_guest_price) || 1800;
+  const gz = hasFacility('gazebo') ? facLevel('gazebo', levelOfType('gazebo')) : null;
+  return (gz && gz.per_guest_price) || 1800;
+}
+// 하루 가판대 재고 = 가판대 레벨 재고 + 창고 레벨 보너스
+function stallDailyStock() {
+  const st = facLevel('snack_stall', placedLevel('__stall'));
+  let s = st ? st.stock_per_day : 40;
+  if (hasFacility('storage')) {
+    const w = facLevel('storage', levelOfType('storage'));
+    s += (w && w.stall_stock_bonus) || 0;
+  }
+  return s;
 }
 
 function buildCost(type) {
@@ -811,11 +1290,12 @@ function buildCost(type) {
 }
 
 // ──────────────────────────────────────────────────────────── 차량·손님
-function spawnVehicle() {
+function spawnVehicle(forceType) {
   const vd = G.data.vehicles;
   // 10차: 첫 버스는 조금 뒤에 — 초반 루프가 단체 매출로 건너뛰지 않게
   const waitBus = G.runT < (G.data.economy.first_bus_delay_sec || 0);
-  const pool = Object.fromEntries(Object.entries(vd).map(([k, v]) => [k, k === 'bus' && waitBus ? 0 : v.stop_weight]));
+  const pool = Object.fromEntries(Object.entries(vd).map(([k, v]) => [k,
+    forceType ? (k === forceType ? 1 : 0) : (k === 'bus' && waitBus ? 0 : v.stop_weight)]));
   const type = wpick(pool);
   const v = vd[type];
   const free = L.bay.xs.filter((bx) => !G.vehicles.some((o) => o.state === 'parked' && o.bayX === bx));
@@ -845,8 +1325,11 @@ function spawnInterval() {
   const quiet = e.spawn_interval_when_quiet_sec;
   const parked = G.vehicles.filter((v) => v.state === 'parked').length;
   const qBays = e.quiet_bays == null ? 2 : e.quiet_bays;
-  if (quiet && parked < qBays) return rand(quiet.min, quiet.max);
-  return rand(base.min, base.max);
+  let iv = (quiet && parked < qBays) ? rand(quiet.min, quiet.max) : rand(base.min, base.max);
+  // 11차: 노을·밤엔 가로등 레벨만큼 정차가 늘고, 러시 중엔 간격 ×spawn_mul
+  if (G.to === 'sunset' || G.to === 'night') iv *= 1 - clamp(lampBonus(), 0, 0.45);
+  if (G.rush.active) iv *= ((e.bus_rush && e.bus_rush.spawn_mul) || 0.4);
+  return iv;
 }
 
 function vehicleExit(v) {
@@ -936,6 +1419,18 @@ function moveTo(g, tx, tz, dt) {
 
 // ──────────────────────────────────────────────────────────── 업데이트
 function update(dt, now) {
+  // 11차: 버스 러시 타이머 (쿨타임·지속·피버 종료)
+  if (G.rush.active) {
+    G.rush.t = Math.max(0, G.rush.t - dt);
+    if (G.rush.t <= 0) {
+      G.rush.active = false;
+      if (window.RSTAudio) RSTAudio.setRush(false);
+      updateRushUI(true);
+      toast('버스 러시 종료 — 다음 손님을 기다려요');
+    }
+  }
+  if (G.rush.cd > 0) G.rush.cd = Math.max(0, G.rush.cd - dt);
+  updateRushUI();
   // 시간대 크로스페이드
   if (G.mix < 1) {
     G.mix = Math.min(1, G.mix + dt / G.mixDur);
@@ -956,8 +1451,9 @@ function update(dt, now) {
     const paidUp = Math.min(up, Math.max(0, G.cash));
     G.cash -= paidUp;
     G.day++;
-    G.stallStock = G.data.facilities.snack_stall.level_1.stock_per_day;
-    toast(paidUp >= up ? `${G.day}일차 — 유지비 ${won(up)}원` : `${G.day}일차 — 현금이 모자라 유지비 ${won(paidUp)}원만 냈어요`);
+    G.stallStock = stallDailyStock();
+    setupGoals();
+    toast(paidUp >= up ? `${G.day}일차 — 유지비 ${won(up)}원 · 새 일일 목표` : `${G.day}일차 — 현금이 모자라 유지비 ${won(paidUp)}원만 냈어요`);
     G.clean = Math.min(100, G.clean + 6);
   }
   if (G.autoTime && G.mix >= 1) {
@@ -965,13 +1461,13 @@ function update(dt, now) {
     const want = PHASES[idx];
     if (want !== G.to) setPhase(want, false);
   }
-  // 청결도
+  // 청결도 (11차: 화장실 레벨별 청결 감소·청소 시간·불만 기준)
   if (hasFacility('restroom')) {
-    const f = G.data.facilities.restroom;
-    G.clean = Math.max(0, G.clean - f.cleanliness_decay_per_hour * (dt / (dayLen / 24)));
+    const decay = restroomStat('cleanliness_decay_per_hour', 6);
+    G.clean = Math.max(0, G.clean - decay * (dt / (dayLen / 24)));
     if (G.cleaning > 0) {
       G.cleaning -= dt;
-      if (G.cleaning <= 0) { G.clean = 100; toast('화장실 청소 완료! 🚻'); }
+      if (G.cleaning <= 0) { G.clean = 100; toast('화장실 청소 완료! 🚻'); sfx('clean'); }
     }
   }
   // 스폰 (10차: 간격·상한을 game_data 에서, 앞쪽이 비면 조금 더 자주)
@@ -999,11 +1495,14 @@ function update(dt, now) {
         } else {
           v.z = L.bay.cz; v.state = 'parked'; v.t = 0;
           if (G.stats) { const pk = G.vehicles.filter((o) => o.state === 'parked').length + 1; G.stats.maxParked = Math.max(G.stats.maxParked || 0, pk); }
-          // 주차비
-          G.cash += L.bay.fee;
-          G.coins.push({ x: v.x, z: v.z, amount: L.bay.fee, t: 0, ttl: 1.4 });
+          // 주차비 (러시 중 코인 1.5배)
+          const pFee = Math.round(L.bay.fee * (G.rush.active ? (G.data.economy.bus_rush.coin_mul || 1) : 1));
+          G.cash += pFee;
+          G.coins.push({ x: v.x, z: v.z, amount: pFee, t: 0, ttl: 1.4, tip: G.rush.active });
+          G.dayStats.earned += pFee;
+          syncGoals();
           // 10차: 버스는 도착할 때만 '단체' 말풍선 (스프라이트는 4명 압축)
-          if (v.group) groupArrival(v);
+          if (v.group) { groupArrival(v); sfx('bus', 0.8); }
         }
       }
     } else if (v.state === 'parked') {
@@ -1049,10 +1548,16 @@ function update(dt, now) {
           G.stallStock = Math.max(0, G.stallStock - 1);
         }
         let pay = perGuestPrice(g.facility) * g.npcData.spend_multiplier * heads;
+        const gzE = hasFacility('gazebo') ? facLevel('gazebo', levelOfType('gazebo')) : null;
         const tip = pay * (G.data.economy.tip_rate_base + G.rep * G.data.economy.tip_rate_per_reputation
-          + (g.npcData.tip_bonus || 0) + (hasFacility('gazebo') ? G.data.facilities.gazebo.level_1.tip_bonus : 0));
-        pay = Math.round(pay + tip);
+          + (g.npcData.tip_bonus || 0) + (gzE ? gzE.tip_bonus : 0) + moodBonusTotal() * 0.5);
+        const coinMul = G.rush.active ? (G.data.economy.bus_rush.coin_mul || 1.5) : 1;
+        pay = Math.round((pay + tip) * coinMul);
         G.cash += pay;
+        G.dayStats.earned += pay;
+        G.dayStats.served += 1;
+        syncGoals();
+        sfx('coin', 0.22);
         if (G.stats) { G.stats.served++; G.stats.paid += pay; G.stats.paidBy[g.vehicle.type] = (G.stats.paidBy[g.vehicle.type] || 0) + pay; }
         G.coins.push({ x: g.x, z: g.z, amount: pay, t: 0, ttl: 1.6, tip: tip > pay * 0.08 });
         pushBubble(g, pick(g.npcData.lines.happy) || pick(G.data.bubbles.happy), 'ok', 2.2);
@@ -1070,10 +1575,14 @@ function update(dt, now) {
     } else if (g.state === 'to_rest') {
       if (moveTo(g, g.tx, g.tz, dt)) {
         g.state = 'rest'; g.t = 0;
-        const f = G.data.facilities.restroom;
-        g.restOk = G.clean >= f.complaint_threshold;
-        if (g.restOk) { G.clean = Math.max(0, G.clean - 2.5); pushBubble(g, '깨끗하네요 👍', 'ok', 1.8); }
-        else {
+        const thr = restroomStat('complaint_threshold', 40);
+        const sat = restroomStat('satisfaction_bonus', 0.1);
+        g.restOk = G.clean >= thr;
+        if (g.restOk) {
+          G.clean = Math.max(0, G.clean - 2.5);
+          pushBubble(g, '깨끗하네요 👍', 'ok', 1.8);
+          if (Math.random() < sat * 2) G.rep = Math.min(G.data.economy.reputation_max, G.rep + 0.5);
+        } else {
           pushBubble(g, '으윽… 화장실이…', 'bad', 2.2);
           G.rep = Math.max(0, G.rep + G.data.economy.unhappy_walkout_reputation);
         }
@@ -1129,6 +1638,7 @@ function frame(now) {
     // ── 그리기
     drawSky();
     drawGround();
+    drawHorizon();
     drawDecals();
     drawPools();
     drawSlots(now);
@@ -1144,8 +1654,11 @@ function frame(now) {
     }
     if (G.showGrid) drawGrid();
     drawGroupBadges();
+    drawLevelBadges();
+    drawLevelFx(dt);
     drawBubbles();
     drawCoins();
+    drawFever(now);
     // 비네트 (1회 구운 캔버스)
     if (G.vignette) ctx.drawImage(G.vignette, 0, 0, G.W, G.H);
     } catch (err) {
@@ -1205,8 +1718,8 @@ function onTap(sx, sy) {
     cancelBuild(); toast('빈 자리를 다시 탭해주세요');
     return;
   }
-  // 시설 선택
-  const ents = collectEntities().filter((e) => e.kind === 'facility' || e.kind === 'built' || e.kind === 'lamp');
+  // 시설 선택 (id 가 있는 것만 — 시작 시 깔린 장식 가로등은 제외)
+  const ents = collectEntities().filter((e) => (e.kind === 'facility' || e.kind === 'built' || e.kind === 'lamp') && e.id);
   let hit = null;
   for (const e of ents) {
     const b = screenBox(e);
@@ -1231,8 +1744,9 @@ function buildChips() {
     el.dataset.type = b.type;
     el.innerHTML = `<span class="em">${b.emoji}</span><span class="nm">${b.name}</span><span class="ct">${left === 0 ? '완공' : won(cost)}</span>`;
     el.addEventListener('click', () => {
+      sfx('tap');
       if (left === 0) { toast(`${b.name}은(는) 이미 다 지었어요`); return; }
-      if (G.cash < cost) { toast(`돈이 부족해요 (${won(cost)}원 필요)`); return; }
+      if (G.cash < cost) { sfx('error'); toast(`돈이 부족해요 (${won(cost)}원 필요)`); return; }
       startBuild(b.type);
     });
     box.appendChild(el);
@@ -1270,6 +1784,7 @@ function placeAt(slot) {
   G.cash -= cost;
   G.placed[slot.id] = { type: slot.type, level: 1, builtAt: performance.now() };
   const b = BUILD.find((x) => x.type === slot.type);
+  sfx('build', 0.2);
   toast(`${b.name} 완공! (${won(cost)}원)`);
   G.coins.push({ x: slot.x, z: slot.z, amount: -cost, t: 0, ttl: 1.4 });
   if (slot.type === 'restroom') G.clean = 100;
@@ -1279,85 +1794,154 @@ function placeAt(slot) {
   // 건설 디테일: 슬롯 근처 먼지
 }
 
-// ──────────────────────────────────────────────────────────── UI: 정보 카드
+// ──────────────────────────────────────────────────────────── UI: 정보 카드 (11차: Lv.1~5 업그레이드)
+const TYPE_KEY = (e) => e.id === '__hall' ? 'main_hall' : e.id === '__stall' ? 'snack_stall' : e.type;
+function typeName(type) {
+  if (type === 'main_hall') return '휴게소 본관';
+  if (type === 'snack_stall') return '간식 가판대';
+  const f = G.data.facilities[type], d = G.data.decor.signage[type];
+  return (f && f.display_name) || (d && d.display_name) || type;
+}
+function levelOfEntity(e) {
+  if (e.id === '__hall') return G.mainLevel;
+  if (e.id && G.placed[e.id]) return G.placed[e.id].level || 1;
+  return levelOfType(e.type);
+}
+function starsHtml(lv, max) {
+  let h = '';
+  for (let i = 0; i < max; i++) h += `<i class="${i < lv ? 'on' : ''}">★</i>`;
+  return `<span class="lv-stars">${h}</span>`;
+}
+function statRows(type, L) {
+  const rows = [];
+  const p = (k, v) => rows.push(`<div class="info-line"><span>${k}</span><b>${v}</b></div>`);
+  if (type === 'main_hall') {
+    p('좌석', `${L.seats}석`);
+    p('응대 시간', `${L.serve_sec_per_customer}초`);
+    p('메뉴 단가', `${won(L.menu_price_min * L.price_mul)}~${won(L.menu_price_max * L.price_mul)}원`);
+    p('일 유지비', `${won(L.upkeep_per_day)}원`);
+  } else if (type === 'snack_stall') {
+    p('남은 재고', `${G.stallStock} / ${stallDailyStock()}`);
+    p('응대 시간', `${L.serve_sec_per_customer}초`);
+    p('메뉴 단가', `${won(L.menu_price_min * L.price_mul)}~${won(L.menu_price_max * L.price_mul)}원`);
+    p('일 유지비', `${won(L.upkeep_per_day)}원`);
+  } else if (type === 'restroom') {
+    p('청결도', `${Math.round(G.clean)}%`);
+    p('청결 감소', `시간당 ${L.cleanliness_decay_per_hour}`);
+    p('청소 시간', `${L.cleaning_time_min}분`);
+    p('불만 기준', `${L.complaint_threshold}%`);
+    p('만족 보너스', `+${Math.round(L.satisfaction_bonus * 100)}%`);
+  } else if (type === 'storage') {
+    p('보관량', `${L.storage_capacity}`);
+    p('재고 손실 감소', `${L.spoilage_reduction_pct}%`);
+    p('보충 속도', `+${L.restock_speed_bonus_pct}%`);
+    p('가판대 재고', `+${L.stall_stock_bonus}`);
+  } else if (type === 'gazebo') {
+    p('기분 보너스', `+${Math.round(L.mood_bonus * 100)}%`);
+    p('체류 시간', `+${L.stay_sec_bonus}초`);
+    p('팁 보너스', `+${Math.round(L.tip_bonus * 100)}%`);
+    p('이용 단가', `${won(L.per_guest_price)}원`);
+  } else if (type === 'streetlamp') {
+    p('저녁 정차 확률', `+${Math.round(L.evening_traffic_bonus * 100)}%`);
+    p('불빛 반경', `${L.light_radius_m} m`);
+  } else if (type === 'bench') {
+    p('기분 보너스', `+${Math.round(L.mood_bonus * 100)}%`);
+  } else {
+    p('만족 보너스', `+${Math.round((L.satisfaction_bonus || 0) * 100)}%`);
+  }
+  return rows.join('');
+}
+
 function selectEntity(e) {
   G.selected = e;
-  const $b = $('#pane-build'), $i = $('#pane-info');
-  $b.classList.add('hide'); $i.classList.remove('hide');
-  const f = G.data.facilities, d = G.data.decor.signage;
-  let title = '', body = '', actions = '';
-  if (e.id === '__hall') {
-    const lv = G.mainLevel;
-    const l = lv >= 2 ? f.main_hall.level_2 : f.main_hall.level_1;
-    title = lv >= 2 ? '휴게소 본관 Lv.2' : '휴게소 본관 Lv.1';
-    body = `<div class="info-line"><span>좌석</span><b>${l.seats}석</b></div>
-      <div class="info-line"><span>응대 시간</span><b>${l.serve_sec_per_customer}초</b></div>
-      <div class="info-line"><span>메뉴 단가</span><b>${won(f.main_hall.level_1.menu_price_min)}~${won(f.main_hall.level_1.menu_price_max)}원</b></div>
-      <div class="info-line"><span>일 유지비</span><b>${won(f.main_hall.level_1.upkeep_per_day)}원</b></div>`;
-    if (lv < 3) {
-      const up = f.main_hall.upgrades[lv - 1];
-      actions = `<button class="primary-btn" id="btn-up">${up.level}레벨 업그레이드 · ${won(up.cost)}원</button>`;
-    } else actions = `<button class="ghost-btn">최고 레벨</button>`;
-  } else if (e.type === 'restroom') {
-    title = '화장실';
-    body = `<div class="info-line"><span>청결도</span><b>${Math.round(G.clean)}%</b></div>
-      <div class="info-line"><span>불만 기준</span><b>${f.restroom.complaint_threshold}%</b></div>
-      <div class="info-line"><span>만족 보너스</span><b>+${Math.round(f.restroom.satisfaction_bonus * 100)}%</b></div>
-      <div class="info-desc">청소는 게임 시간 ${f.restroom.cleaning_time_min}분(= ${((f.restroom.cleaning_time_min / 60) * (G.data.economy.day_length_sec / 24)).toFixed(1)}초)</div>`;
-    actions = `<button class="primary-btn" id="btn-clean">${G.cleaning > 0 ? '청소 중…' : '청소하기'}</button>`;
-  } else if (e.type === 'snack_stall') {
-    title = '간식 가판대';
-    body = `<div class="info-line"><span>남은 재고</span><b>${G.stallStock} / ${f.snack_stall.level_1.stock_per_day}</b></div>
-      <div class="info-line"><span>응대 시간</span><b>${f.snack_stall.level_1.serve_sec_per_customer}초</b></div>
-      <div class="info-line"><span>메뉴 단가</span><b>${won(f.snack_stall.level_1.menu_price_min)}~${won(f.snack_stall.level_1.menu_price_max)}원</b></div>`;
-  } else {
-    const meta = f[e.type] || d[e.type] || {};
-    title = meta.display_name || e.type;
-    if (e.type === 'gazebo') {
-      body = `<div class="info-line"><span>기분 보너스</span><b>+${Math.round(f.gazebo.level_1.mood_bonus * 100)}%</b></div>
-        <div class="info-line"><span>체류 시간</span><b>+${f.gazebo.level_1.stay_sec_bonus}초</b></div>
-        <div class="info-line"><span>팁 보너스</span><b>+${Math.round(f.gazebo.level_1.tip_bonus * 100)}%</b></div>`;
-    } else if (e.type === 'storage') {
-      body = `<div class="info-line"><span>보관량</span><b>${f.storage.storage_capacity}</b></div>
-        <div class="info-line"><span>재고 손실 감소</span><b>${f.storage.spoilage_reduction_pct}%</b></div>
-        <div class="info-line"><span>보충 속도</span><b>+${f.storage.restock_speed_bonus_pct}%</b></div>`;
-    } else if (e.type === 'streetlamp') {
-      body = `<div class="info-line"><span>저녁 정차 확률</span><b>+${Math.round(f.streetlamp.level_1.evening_traffic_bonus * 100)}%</b></div>
-        <div class="info-desc">노을·밤에 가로등 아래 빛 웅덩이가 생깁니다.</div>`;
-    } else if (e.type === 'bench') {
-      body = `<div class="info-line"><span>기분 보너스</span><b>+${Math.round(f.bench.level_1.mood_bonus * 100)}%</b></div>`;
-    } else {
-      body = `<div class="info-desc">${meta.note || ''}</div>`;
-    }
+  $('#pane-build').classList.add('hide');
+  $('#pane-info').classList.remove('hide');
+  requestAnimationFrame(syncSheetHeight);
+  const type = TYPE_KEY(e);
+  const max = Math.min(5, maxLevelOf(type));
+  const lv = clamp(levelOfEntity(e), 1, max);
+  const cur = facLevel(type, lv) || facLevel(type, 1);
+  if (!cur) {   // 레벨 데이터가 없는 장식물 — 간단 카드만
+    $('#info-title').textContent = typeName(type);
+    $('#info-body').innerHTML = '<div class="info-desc">장식물입니다.</div>';
+    $('#info-actions').innerHTML = '';
+    return;
   }
-  $('#info-title').textContent = title;
+  const next = lv < max ? facLevel(type, lv + 1) : null;
+  const name = typeName(type);
+
+  $('#info-title').textContent = `${name} Lv.${lv}${lv >= max ? ' · MAX' : ''}`;
+  let body = `<div class="lv-head"><span class="lv-name">${(cur && cur.effect) || ''}</span>${starsHtml(lv, max)}</div>`;
+  body += statRows(type, cur);
+  if (type === 'main_hall' && lv === 1) body += `<div class="info-desc">Lv.2 에서 외관이 2층으로 바뀝니다.</div>`;
+  if (type === 'restroom') body += `<div class="info-desc">청소는 게임 시간 ${cur.cleaning_time_min}분(= ${((cur.cleaning_time_min / 60) * (G.data.economy.day_length_sec / 24)).toFixed(1)}초)</div>`;
+  if (type === 'snack_stall' && G.stallStock <= 0) body += `<div class="info-desc">재고가 떨어졌어요 — 다음 날 보충됩니다.</div>`;
+  if (next) body += `<div class="info-next">다음 <b>Lv.${lv + 1}</b> · ${won(next.cost)}원 — ${next.effect || ''}</div>`;
   $('#info-body').innerHTML = body;
-  $('#info-actions').innerHTML = actions;
-  const up = $('#btn-up');
-  if (up) {
-    const next = f.main_hall.upgrades[G.mainLevel - 1];
-    up.addEventListener('click', () => {
-      if (G.cash < next.cost) { toast(`돈이 부족해요 (${won(next.cost)}원)`); return; }
-      G.cash -= next.cost;
-      G.mainLevel = next.level;
-      toast(`본관 ${next.level}레벨! ${G.mainLevel === 2 ? '외관이 2층으로 바뀌었어요' : '메뉴 단가 +15%'}`);
-      selectEntity(G.selected);
-    });
+
+  let actions = '';
+  if (next) {
+    const afford = G.cash >= next.cost;
+    actions += `<button class="primary-btn" id="btn-up"${afford ? '' : ' disabled'}>Lv.${lv + 1} 업그레이드 · ${won(next.cost)}원</button>`;
+  } else {
+    actions += `<button class="primary-btn max" disabled>최고 레벨 Lv.${lv}</button>`;
   }
+  if (type === 'restroom') actions += `<button class="ghost-btn" id="btn-clean">${G.cleaning > 0 ? '청소 중…' : '청소'}</button>`;
+  $('#info-actions').innerHTML = actions;
+
+  const up = $('#btn-up');
+  if (up && next) up.addEventListener('click', () => doUpgrade(e));
   const cl = $('#btn-clean');
   if (cl) cl.addEventListener('click', () => {
     if (G.cleaning > 0) return;
-    const sec = (f.restroom.cleaning_time_min / 60) * (G.data.economy.day_length_sec / 24);
+    const sec = (cur.cleaning_time_min / 60) * (G.data.economy.day_length_sec / 24);
     G.cleaning = sec;
+    sfx('clean');
     toast('청소 시작! 🧹');
     selectEntity(G.selected);
   });
 }
+
+function doUpgrade(e) {
+  if (!e) return false;
+  const type = TYPE_KEY(e);
+  const max = Math.min(5, maxLevelOf(type));
+  const lv = clamp(levelOfEntity(e), 1, max);
+  if (lv >= max) { sfx('error'); toast('이미 최고 레벨이에요'); return false; }
+  if (!(e.id === '__hall') && !G.placed[e.id]) return false;
+  const cost = upgradeCost(type, lv);
+  if (G.cash < cost) { sfx('error'); toast(`돈이 부족해요 (${won(cost)}원 필요)`); return false; }
+  G.cash -= cost;
+  if (e.id === '__hall') G.mainLevel = lv + 1;
+  else G.placed[e.id].level = lv + 1;
+  const nx = facLevel(type, lv + 1);
+  G.levelFx.push({ x: e.x, z: e.z, t: 0, ttl: 1.5, text: `Lv.${lv + 1}` });
+  G.coins.push({ x: e.x, z: e.z, amount: -cost, t: 0, ttl: 1.3 });
+  sfx('level', 0.3);
+  toast(`${typeName(type)} Lv.${lv + 1} 달성! ${(nx && nx.effect) || ''}`);
+  if (type === 'main_hall' && lv + 1 === 2) setTimeout(() => toast('외관이 2층으로 바뀌었어요 🏠'), 1300);
+  if (type === 'snack_stall') G.stallStock = Math.min(G.stallStock, stallDailyStock());
+  if (type === 'restroom') G.clean = Math.min(100, G.clean + 5);
+  buildChips();
+  selectEntity(G.selected || e);
+  return true;
+}
+
 function selectNone() {
   G.selected = null;
   $('#pane-info').classList.add('hide');
   $('#pane-build').classList.remove('hide');
+  requestAnimationFrame(syncSheetHeight);
   refreshChips();
+}
+
+// 하단 시트 높이를 CSS 변수로 — 토스트·러시 버튼이 시트를 침범하지 않게
+function syncSheetHeight() {
+  const pane = document.querySelector('#sheet > .pane:not(.hide)');
+  if (!pane) return;
+  const r = pane.getBoundingClientRect();
+  const h = Math.max(0, Math.round(window.innerHeight - r.top));
+  if (h > 0) document.documentElement.style.setProperty('--sheet-h', h + 'px');
 }
 
 // ──────────────────────────────────────────────────────────── 토스트
@@ -1435,6 +2019,11 @@ async function boot() {
   try {
     G.data = await loadJSON('assets/data/game_data.json');
     G.manifest = await loadJSON('assets/web_sprites/manifest.json');
+    if (window.RSTAudio) {
+      RSTAudio.config(G.data.audio || {});
+      RSTAudio.setMuted(RSTAudio.isMuted());
+      paintSoundBtn();
+    }
   } catch (e) {
     $('#load-tip').textContent = '데이터 로드 실패: ' + e.message;
     return;
@@ -1566,6 +2155,39 @@ async function boot() {
       out.nightAmt = G.nightAmt;
       return out;
     },
+    rush: () => startRush(),
+    rushState: () => ({ ...G.rush, cfg: G.data.economy.bus_rush }),
+    goals: () => G.goals.map((g) => ({ id: g.id, label: g.label, metric: g.metric, target: g.target, prog: Math.round(Math.min(g.prog, g.target)), done: g.done, reward: g.reward })),
+    dayStats: () => ({ ...G.dayStats }),
+    levelData: () => Object.fromEntries(Object.entries(G.placed).map(([id, b]) => [id, {
+      type: b.type, level: id === '__hall' ? G.mainLevel : (b.level || 1),
+    }])),
+    upgradeFacility: (id) => {
+      const e = collectEntities().find((x) => x.id === id);
+      if (!e) return false;
+      doUpgrade(e);
+      return G.placed[id] ? (G.placed[id].level || 1) : G.mainLevel;
+    },
+    placeAll: () => {
+      G.cash += 5e6;
+      for (const sl of G.slots) if (!G.placed[sl.id]) placeAt(sl);
+      return Object.keys(G.placed).length;
+    },
+    select: (id) => {
+      const e = collectEntities().find((x) => x.id === id);
+      if (!e) return false;
+      selectEntity(e);
+      return { id, type: e.type, level: levelOfEntity(e) };
+    },
+    audio: () => (window.RSTAudio ? RSTAudio.state() : null),
+    setMute: (v) => {
+      if (!window.RSTAudio) return null;
+      RSTAudio.setMuted(v);
+      paintSoundBtn();
+      return RSTAudio.isMuted();
+    },
+    unlockAudio: () => (window.RSTAudio ? RSTAudio.unlock() : false),
+    horizon: () => ({ y: Math.round(G.horizonY), band: G.horizonBand, phases: Object.keys(G.horizon) }),
     debug: () => collectEntities().map((e) => {
       const s = G.sprites[e.name];
       const p = proj(e.x, e.z);
@@ -1609,6 +2231,49 @@ $('#btn-reset').addEventListener('click', () => {
 $('#btn-replay-intro').addEventListener('click', () => { $('#settings').classList.remove('show'); $('#settings').classList.add('hide'); showIntro(); });
 window.addEventListener('resize', () => { if (G.ready) { resize(); } });
 window.addEventListener('orientationchange', () => setTimeout(() => { if (G.ready) resize(); }, 250));
+
+// ──────────────────────────────────────────────────────────── 11차: 사운드 UI
+function paintSoundBtn() {
+  const b = $('#btn-sound');
+  const m = window.RSTAudio ? RSTAudio.isMuted() : true;
+  if (b) {
+    b.textContent = m ? '🔇' : '🔊';
+    b.classList.toggle('off', m);
+    b.setAttribute('aria-label', m ? '소리 켜기' : '소리 끄기');
+  }
+  const cb = $('#opt-mute');
+  if (cb) cb.checked = m;
+}
+// 모바일 자동재생 정책: 첫 터치/클릭/키에서 AudioContext unlock + BGM 시작
+['pointerdown', 'touchstart', 'keydown'].forEach((ev) => {
+  window.addEventListener(ev, () => { if (window.RSTAudio) RSTAudio.unlock(); }, { passive: true });
+});
+if ($('#btn-sound')) $('#btn-sound').addEventListener('click', () => {
+  if (!window.RSTAudio) return;
+  const m = RSTAudio.toggleMute();
+  paintSoundBtn();
+  if (!m) { RSTAudio.unlock(); RSTAudio.sfx('tap'); toast('소리 켜짐 🔊'); }
+  else toast('소리 꺼짐 🔇');
+});
+if ($('#opt-mute')) $('#opt-mute').addEventListener('change', (e) => {
+  if (!window.RSTAudio) return;
+  RSTAudio.setMuted(e.target.checked);
+  paintSoundBtn();
+  if (!e.target.checked) RSTAudio.unlock();
+});
+
+// ──────────────────────────────────────────────────────────── 11차: 일일 목표 패널
+if ($('#goals-chip')) $('#goals-chip').addEventListener('click', () => {
+  sfx('tap');
+  const p = $('#goals-panel');
+  const open = p.classList.contains('hide');
+  p.classList.toggle('hide', !open);
+  if (open) { renderGoals(); updateGoalChip(); }
+});
+if ($('#goals-close')) $('#goals-close').addEventListener('click', () => { sfx('tap'); $('#goals-panel').classList.add('hide'); });
+
+// ──────────────────────────────────────────────────────────── 11차: 버스 러시
+if ($('#btn-rush')) $('#btn-rush').addEventListener('click', () => { startRush(); });
 
 // 시작
 resize();

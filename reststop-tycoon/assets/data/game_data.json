@@ -1,9 +1,9 @@
 {
   "schema": "reststop-tycoon/game_data",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "updated": "2026-12-14",
   "title": "시골 휴게소 힐링 타이쿤",
-  "note": "차량·시설·손님 수치입니다. 웹 수치 루프에서 그대로 읽어 쓰고, 밸런스는 이 파일만 고쳐서 조정하세요. 모든 시간은 초, 금액은 원(KRW), 거리는 m입니다. (10차: 차량 스폰 간격·단체 스프라이트 상한·첫 버스 유예·1인 객단가 키 추가)",
+  "note": "차량·시설·손님 수치입니다. 웹 수치 루프에서 그대로 읽어 쓰고, 밸런스는 이 파일만 고쳐서 조정하세요. 모든 시간은 초, 금액은 원(KRW), 거리는 m입니다. (11차: 시설별 levels 5단계·버스 러시·일일 목표·오디오 값 추가. levels 가 웹 업그레이드의 단일 기준이고, level_1/level_2/upgrades 는 Godot·렌더 파이프라인 호환용으로 1~2레벨 값을 그대로 미러링합니다)",
   "units": {
     "time": "sec",
     "money": "KRW",
@@ -23,7 +23,16 @@
     "quiet_bays": 1,
     "max_vehicles": 7,
     "max_group_sprites": 4,
-    "first_bus_delay_sec": 75
+    "first_bus_delay_sec": 75,
+    "bus_rush": {
+      "cooldown_sec": 60,
+      "duration_sec": 15,
+      "spawn_mul": 0.4,
+      "coin_mul": 1.5,
+      "bus_spawn": 2,
+      "fever_tint": "#ff8a3c",
+      "note": "수동 발동. 지속 시간 동안 차량 스폰 간격 ×spawn_mul, 결제·주차비 ×coin_mul, 버스 bus_spawn 대 즉시 투입. 쿨타임은 발동 시점부터 cooldown_sec."
+    }
   },
   "vehicles": {
     "sedan": {
@@ -114,6 +123,13 @@
       "upgrades": [
         { "level": 2, "cost": 180000, "effect": "좌석 +6, 응대 시간 -1초", "visual": "level_2" },
         { "level": 3, "cost": 420000, "effect": "좌석 +8, 메뉴 단가 +15%, 응대 시간 -1초" }
+      ],
+      "levels": [
+        { "level": 1, "cost": 0, "seats": 12, "serve_sec_per_customer": 6.0, "menu_price_min": 3000, "menu_price_max": 5000, "price_mul": 1.0, "upkeep_per_day": 42000, "visual": "reststop_main", "effect": "기본 1층 본관" },
+        { "level": 2, "cost": 180000, "seats": 18, "serve_sec_per_customer": 5.0, "menu_price_min": 3000, "menu_price_max": 5000, "price_mul": 1.0, "upkeep_per_day": 46000, "visual": "reststop_main_lv2", "effect": "2층 외관 스왑 · 좌석 +6 · 응대 -1초" },
+        { "level": 3, "cost": 420000, "seats": 22, "serve_sec_per_customer": 4.6, "menu_price_min": 3000, "menu_price_max": 5000, "price_mul": 1.15, "upkeep_per_day": 50000, "effect": "좌석 +4 · 메뉴 단가 +15% · 응대 -0.4초" },
+        { "level": 4, "cost": 780000, "seats": 27, "serve_sec_per_customer": 4.2, "menu_price_min": 3000, "menu_price_max": 5000, "price_mul": 1.30, "upkeep_per_day": 56000, "effect": "좌석 +5 · 메뉴 단가 +30% · 응대 -0.4초" },
+        { "level": 5, "cost": 1300000, "seats": 32, "serve_sec_per_customer": 3.8, "menu_price_min": 3000, "menu_price_max": 5000, "price_mul": 1.45, "upkeep_per_day": 62000, "effect": "좌석 +5 · 메뉴 단가 +45% · 응대 -0.4초" }
       ]
     },
     "snack_stall": {
@@ -131,6 +147,13 @@
       "upgrades": [
         { "level": 2, "cost": 90000, "effect": "재고 +20, 응대 시간 -0.5초" },
         { "level": 3, "cost": 210000, "effect": "재고 +30, 메뉴 단가 +10%" }
+      ],
+      "levels": [
+        { "level": 1, "cost": 0, "serve_sec_per_customer": 3.0, "menu_price_min": 1500, "menu_price_max": 2800, "price_mul": 1.0, "stock_per_day": 40, "upkeep_per_day": 14000, "effect": "기본 가판대" },
+        { "level": 2, "cost": 90000, "serve_sec_per_customer": 2.5, "menu_price_min": 1500, "menu_price_max": 2800, "price_mul": 1.0, "stock_per_day": 60, "upkeep_per_day": 15500, "effect": "재고 +20 · 응대 -0.5초" },
+        { "level": 3, "cost": 210000, "serve_sec_per_customer": 2.3, "menu_price_min": 1500, "menu_price_max": 2800, "price_mul": 1.10, "stock_per_day": 75, "upkeep_per_day": 17500, "effect": "재고 +35 · 메뉴 단가 +10%" },
+        { "level": 4, "cost": 420000, "serve_sec_per_customer": 2.0, "menu_price_min": 1500, "menu_price_max": 2800, "price_mul": 1.20, "stock_per_day": 95, "upkeep_per_day": 20000, "effect": "재고 +55 · 메뉴 단가 +20%" },
+        { "level": 5, "cost": 700000, "serve_sec_per_customer": 1.8, "menu_price_min": 1500, "menu_price_max": 2800, "price_mul": 1.35, "stock_per_day": 120, "upkeep_per_day": 23000, "effect": "재고 +80 · 메뉴 단가 +35%" }
       ]
     },
     "restroom": {
@@ -149,6 +172,13 @@
       "cleaning_time_min": 30,
       "complaint_threshold": 40,
       "satisfaction_bonus": 0.1,
+      "levels": [
+        { "level": 1, "cost": 0, "capacity_users_per_hour": 120, "cleanliness_decay_per_hour": 6.0, "cleaning_time_min": 30, "complaint_threshold": 40, "satisfaction_bonus": 0.10, "upkeep_per_day": 3500, "effect": "재래식 화장실" },
+        { "level": 2, "cost": 35000, "capacity_users_per_hour": 150, "cleanliness_decay_per_hour": 4.5, "cleaning_time_min": 26, "complaint_threshold": 35, "satisfaction_bonus": 0.12, "upkeep_per_day": 4200, "effect": "환풍기 · 청결 감소 -25%" },
+        { "level": 3, "cost": 80000, "capacity_users_per_hour": 180, "cleanliness_decay_per_hour": 3.4, "cleaning_time_min": 22, "complaint_threshold": 30, "satisfaction_bonus": 0.15, "upkeep_per_day": 5200, "effect": "타일 보수 · 만족 +5%p" },
+        { "level": 4, "cost": 150000, "capacity_users_per_hour": 220, "cleanliness_decay_per_hour": 2.6, "cleaning_time_min": 18, "complaint_threshold": 25, "satisfaction_bonus": 0.18, "upkeep_per_day": 6300, "effect": "자동 세정 · 청소 -12분" },
+        { "level": 5, "cost": 260000, "capacity_users_per_hour": 260, "cleanliness_decay_per_hour": 2.0, "cleaning_time_min": 15, "complaint_threshold": 20, "satisfaction_bonus": 0.22, "upkeep_per_day": 7600, "effect": "호텔식 화장실 · 만족 +12%p" }
+      ],
       "note": "1×1타일(2.00×2.00 m) 부속 건물. 남녀 2칸·문 2개, 청회색 슬레이트 지붕. 청결도는 0~100 스케일로 게임 시간당 cleanliness_decay_per_hour 만큼 떨어지고, cleaning_time_min(게임 분) 짜리 청소 액션으로 회복합니다. complaint_threshold 아래로 내려가면 손님 불만·평판 하락으로 물립니다. 1게임일 = 24게임시간 = 300초(5분) 기준."
     },
     "storage": {
@@ -165,6 +195,13 @@
       "storage_capacity": 120,
       "spoilage_reduction_pct": 25,
       "restock_speed_bonus_pct": 30,
+      "levels": [
+        { "level": 1, "cost": 0, "storage_capacity": 120, "spoilage_reduction_pct": 25, "restock_speed_bonus_pct": 30, "stall_stock_bonus": 0, "upkeep_per_day": 2000, "effect": "판자 창고" },
+        { "level": 2, "cost": 30000, "storage_capacity": 160, "spoilage_reduction_pct": 33, "restock_speed_bonus_pct": 38, "stall_stock_bonus": 5, "upkeep_per_day": 2400, "effect": "가판대 재고 +5 · 보충 +8%p" },
+        { "level": 3, "cost": 70000, "storage_capacity": 210, "spoilage_reduction_pct": 41, "restock_speed_bonus_pct": 46, "stall_stock_bonus": 10, "upkeep_per_day": 2900, "effect": "가판대 재고 +10 · 보충 +16%p" },
+        { "level": 4, "cost": 130000, "storage_capacity": 270, "spoilage_reduction_pct": 49, "restock_speed_bonus_pct": 55, "stall_stock_bonus": 18, "upkeep_per_day": 3500, "effect": "가판대 재고 +18 · 보충 +25%p" },
+        { "level": 5, "cost": 220000, "storage_capacity": 340, "spoilage_reduction_pct": 58, "restock_speed_bonus_pct": 65, "stall_stock_bonus": 25, "upkeep_per_day": 4200, "effect": "가판대 재고 +25 · 보충 +35%p" }
+      ],
       "note": "2×1타일(4.00×2.00 m) 부속 건물. 문 1개 + 박스·드럼통·손수레 소품(지게차는 2레벨 업그레이드 소품으로 보류). storage_capacity 는 재고 단위 수(가판대 하루 재고 40의 3일분), 두 pct 는 0~100 퍼센트입니다."
     },
     "parking": {
@@ -192,6 +229,13 @@
         "per_guest_price": 1800,
         "upkeep_per_day": 6000
       },
+      "levels": [
+        { "level": 1, "cost": 0, "mood_bonus": 0.12, "stay_sec_bonus": 4, "tip_bonus": 0.03, "per_guest_price": 1800, "upkeep_per_day": 6000, "effect": "기본 팔각 정자" },
+        { "level": 2, "cost": 60000, "mood_bonus": 0.16, "stay_sec_bonus": 5, "tip_bonus": 0.045, "per_guest_price": 2100, "upkeep_per_day": 7000, "effect": "평상 추가 · 팁 +1.5%p" },
+        { "level": 3, "cost": 140000, "mood_bonus": 0.20, "stay_sec_bonus": 6, "tip_bonus": 0.060, "per_guest_price": 2400, "upkeep_per_day": 8200, "effect": "전망 난간 · 단가 +300원" },
+        { "level": 4, "cost": 260000, "mood_bonus": 0.25, "stay_sec_bonus": 8, "tip_bonus": 0.075, "per_guest_price": 2700, "upkeep_per_day": 9600, "effect": "조명 정자 · 체류 +8초" },
+        { "level": 5, "cost": 420000, "mood_bonus": 0.30, "stay_sec_bonus": 10, "tip_bonus": 0.090, "per_guest_price": 3100, "upkeep_per_day": 11000, "effect": "노을 명소 · 팁 +9%" }
+      ],
       "note": "지으면 손님이 노을을 보러 더 머물고 팁·평판이 오릅니다. 처음엔 선택 사항, 3일차 이후 권장."
     },
     "streetlamp": {
@@ -199,6 +243,13 @@
       "model": "assets/models/props_streetlamp.glb",
       "sprite": "assets/web_sprites/props_streetlamp.png",
       "level_1": { "build_cost": 18000, "evening_traffic_bonus": 0.05 },
+      "levels": [
+        { "level": 1, "cost": 0, "evening_traffic_bonus": 0.05, "light_radius_m": 3.2, "upkeep_per_day": 0, "effect": "기본 가로등" },
+        { "level": 2, "cost": 8000, "evening_traffic_bonus": 0.07, "light_radius_m": 3.5, "upkeep_per_day": 0, "effect": "저녁 정차 +7%" },
+        { "level": 3, "cost": 16000, "evening_traffic_bonus": 0.09, "light_radius_m": 3.8, "upkeep_per_day": 0, "effect": "저녁 정차 +9%" },
+        { "level": 4, "cost": 28000, "evening_traffic_bonus": 0.12, "light_radius_m": 4.2, "upkeep_per_day": 0, "effect": "저녁 정차 +12%" },
+        { "level": 5, "cost": 45000, "evening_traffic_bonus": 0.15, "light_radius_m": 4.6, "upkeep_per_day": 0, "effect": "저녁 정차 +15%" }
+      ],
       "note": "저녁 시간대 정차 확률을 올립니다. 2~3개만 놓아도 체감이 큽니다."
     },
     "bench": {
@@ -206,6 +257,13 @@
       "model": "assets/models/props_bench.glb",
       "sprite": "assets/web_sprites/props_bench.png",
       "level_1": { "build_cost": 9000, "mood_bonus": 0.02 },
+      "levels": [
+        { "level": 1, "cost": 0, "mood_bonus": 0.02, "upkeep_per_day": 0, "effect": "나무 벤치" },
+        { "level": 2, "cost": 6000, "mood_bonus": 0.03, "upkeep_per_day": 0, "effect": "등받이 · 기분 +3%" },
+        { "level": 3, "cost": 12000, "mood_bonus": 0.04, "upkeep_per_day": 0, "effect": "파라솔 · 기분 +4%" },
+        { "level": 4, "cost": 22000, "mood_bonus": 0.05, "upkeep_per_day": 0, "effect": "목재 데크 · 기분 +5%" },
+        { "level": 5, "cost": 36000, "mood_bonus": 0.06, "upkeep_per_day": 0, "effect": "전망 벤치 · 기분 +6%" }
+      ],
       "note": "싸고 효과는 작지만 조경 점수를 채워 평판 상승을 돕습니다."
     }
   },
@@ -220,6 +278,13 @@
         "maintenance_cost_per_day": 0,
         "unlock_chapter": 1,
         "satisfaction_bonus": 0.02,
+        "levels": [
+          { "level": 1, "cost": 0, "satisfaction_bonus": 0.02, "effect": "기본 이정표" },
+          { "level": 2, "cost": 4000, "satisfaction_bonus": 0.03, "effect": "등 추가" },
+          { "level": 3, "cost": 8000, "satisfaction_bonus": 0.04, "effect": "야광 픽토그램" },
+          { "level": 4, "cost": 14000, "satisfaction_bonus": 0.05, "effect": "3방향 확장" },
+          { "level": 5, "cost": 22000, "satisfaction_bonus": 0.06, "effect": "LED 이정표" }
+        ],
         "directions": {
           "restroom": { "color": "#2f6fb5", "blade": "-X" },
           "parking": { "color": "#1d8a83", "blade": "+X" },
@@ -237,6 +302,13 @@
         "maintenance_cost_per_day": 0,
         "unlock_chapter": 1,
         "satisfaction_bonus": 0.01,
+        "levels": [
+          { "level": 1, "cost": 0, "satisfaction_bonus": 0.01, "effect": "기본 P 표지" },
+          { "level": 2, "cost": 4000, "satisfaction_bonus": 0.02, "effect": "진입 화살표 등" },
+          { "level": 3, "cost": 8000, "satisfaction_bonus": 0.03, "effect": "잔여면 표시" },
+          { "level": 4, "cost": 14000, "satisfaction_bonus": 0.04, "effect": "LED 테두리" },
+          { "level": 5, "cost": 22000, "satisfaction_bonus": 0.05, "effect": "스마트 주차 표지" }
+        ],
         "lamp": "M_EmissiveWarm · 상단 등 + 패널 하향등 + 테두리 백라이트",
         "note": "1×1타일(2.00×2.51 m) 주차장 입구 표지. 큰 P 픽토그램 + 진입 방향 화살표. 주차면 근처에 세우는 보조 표지입니다(satisfaction_bonus 는 제안값)."
       },
@@ -249,11 +321,32 @@
         "maintenance_cost_per_day": 0,
         "unlock_chapter": 2,
         "satisfaction_bonus": 0.03,
+        "levels": [
+          { "level": 1, "cost": 0, "satisfaction_bonus": 0.03, "effect": "기본 안내판" },
+          { "level": 2, "cost": 7000, "satisfaction_bonus": 0.04, "effect": "처마 등 보강" },
+          { "level": 3, "cost": 13000, "satisfaction_bonus": 0.05, "effect": "사진 스팟 표시" },
+          { "level": 4, "cost": 24000, "satisfaction_bonus": 0.06, "effect": "전망대 화살표" },
+          { "level": 5, "cost": 38000, "satisfaction_bonus": 0.07, "effect": "노을 명소 인증판" }
+        ],
         "panel_text": "노을전망",
         "lamp": "M_EmissiveWarm · 처마 등 2개 + 처마 라이트바 + 패널 테두리",
         "note": "2×1타일(4.00×2.61 m) 게시판형 전망 안내판. 노을 그림 패널 + 벤치 방향 화살표. 그림만으로 뜻이 통하고, 짧은 한글 '노을전망' 4자는 명판에만 넣었습니다(satisfaction_bonus 는 제안값)."
       }
     }
+  },
+  "daily_goals": {
+    "note": "게임 하루(day_length_sec)마다 초기화되는 3개 미니 미션. target = base_target + (일차-1) × per_day_growth (max_target 상한). label 의 {target} 이 목표 수치로 치환됩니다. 달성 즉시 보너스 코인을 지급하고, 다음 날 0부터 다시 셉니다.",
+    "goals": [
+      { "id": "serve", "metric": "served", "icon": "🧍", "label": "손님 {target}명 응대", "base_target": 8, "per_day_growth": 2, "max_target": 24, "reward": 6000 },
+      { "id": "earn", "metric": "earned", "icon": "💰", "label": "매출 {target}원", "base_target": 45000, "per_day_growth": 12000, "max_target": 180000, "reward": 9000 },
+      { "id": "rush", "metric": "rush", "icon": "🚌", "label": "버스 러시 {target}회", "base_target": 2, "per_day_growth": 0, "max_target": 2, "reward": 12000 }
+    ]
+  },
+  "audio": {
+    "note": "11차 사운드 — Web Audio 합성(외부 파일 없음). 첫 터치/클릭에서 AudioContext 를 열고 BGM 을 시작합니다. 볼륨은 0~1.",
+    "bgm_bpm": 74,
+    "bgm_volume": 0.30,
+    "sfx_volume": 0.55
   },
   "npcs": {
     "note": "2차 배치 손님 4종. spawn_weight = 손님 한 명이 이 캐릭터일 확률(합 1.0). vehicle_affinity = 그 차량에서 내린 손님이 이 캐릭터일 확률(차량별 합 1.0). facility_weights = 내린 뒤 향하는 시설 비율(합 1.0)이고 preferred_facility 는 그중 최대값입니다. spend_multiplier 는 차량 기본 객단가에 곱하는 값, stay_bonus_sec 는 차량 체류 시간에 더하는 초입니다.",
@@ -566,6 +659,10 @@
     "tile_placement": "road_tile / grass_tile 은 높이 0.14 m 이므로 y = -0.14 에 놓으면 표면이 정확히 y = 0 입니다. parking_tile 은 얇은 패드(상면 y ≈ 0.04)라 y = 0 에 놓습니다.",
     "grid": "1타일 = 2.0 m. 1×1 배치가 기본이고, 본관(4×3)·가판대(2×2)·정자(2×2)·주차면(1×2)은 footprint_tiles 만큼 차지합니다.",
     "sprite_scale": "assets/web_sprites/manifest.json 의 px_per_m 값을 쓰면 스프라이트를 같은 축척으로 맞출 수 있고, ground_anchor_px 가 그 모델의 발바닥 기준 픽셀입니다.",
-    "seamless": "assets/web_sprites/road_tile_seamless.png / grass_tile_seamless.png 는 정사각 512px 텍스처로 2.0 m × 2.0 m 를 덮습니다. repeat 로 바둑판처럼 깔면 이음매가 보이지 않습니다."
+    "seamless": "assets/web_sprites/road_tile_seamless.png / grass_tile_seamless.png 는 정사각 512px 텍스처로 2.0 m × 2.0 m 를 덮습니다. repeat 로 바둑판처럼 깔면 이음매가 보이지 않습니다.",
+    "facility_levels": "facilities.<key>.levels[0..4] 가 웹 업그레이드의 단일 기준입니다(level 1~5, cost 는 그 레벨로 올리는 비용, 1레벨 cost 0). 시설 종류마다 효과 키가 다릅니다 — main_hall: seats/serve_sec_per_customer/menu_price_min·max/price_mul/upkeep_per_day, snack_stall: serve_sec_per_customer/menu_price_min·max/price_mul/stock_per_day/upkeep_per_day, restroom: cleanliness_decay_per_hour/cleaning_time_min/complaint_threshold/satisfaction_bonus, storage: storage_capacity/spoilage_reduction_pct/restock_speed_bonus_pct/stall_stock_bonus, gazebo: mood_bonus/stay_sec_bonus/tip_bonus/per_guest_price, streetlamp: evening_traffic_bonus/light_radius_m, bench·signage: satisfaction_bonus·mood_bonus. main_hall.visual 이 reststop_main_lv2 인 레벨부터 외관이 2층으로 바뀝니다.",
+    "daily_goals": "daily_goals.goals 는 하루마다 0으로 돌아가는 3개 미니 미션입니다. metric 은 served(응대 손님 수)·earned(그날 매출)·rush(버스 러시 발동 횟수).",
+    "bus_rush": "economy.bus_rush 수동 발동 — 쿨타임·지속·스폰 배수·코인 배수를 여기서 조정합니다.",
+    "horizon_blend": "배경 지평선은 sky(원경) → 안개 띠 → 근경 언덕·나무 실루엣·울타리 → 잔디 순으로 겹칩니다. 색은 time_of_day.<phase>.haze_color / fog_color 를 씁니다."
   }
 }

@@ -1,0 +1,43 @@
+{
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "info": {
+    "version": "1.7.0",
+    "bus_rush": {
+      "cooldown_sec": 60,
+      "duration_sec": 15,
+      "spawn_mul": 0.4,
+      "coin_mul": 1.5,
+      "bus_spawn": 2
+    },
+    "daily_goals": [
+      {
+        "id": "serve",
+        "metric": "served",
+        "base_target": 8,
+        "max_target": 24,
+        "reward": 6000
+      },
+      {
+        "id": "earn",
+        "metric": "earned",
+        "base_target": 45000,
+        "max_target": 180000,
+        "reward": 9000
+      },
+      {
+        "id": "rush",
+        "metric": "rush",
+        "base_target": 2,
+        "max_target": 2,
+        "reward": 12000
+      }
+    ],
+    "audio": {
+      "bgm_bpm": 74,
+      "bgm_volume": 0.3,
+      "sfx_volume": 0.55
+    }
+  }
+}
